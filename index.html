@@ -434,11 +434,10 @@
   .dica-entrar kbd{font:inherit;border:1px solid #33333a;border-radius:6px;padding:1px 6px;color:#a1a1aa;background:#121215}
   @media (hover:none),(max-width:899px){.dica-entrar{display:none}}
   @media (prefers-reduced-motion:reduce){.aurora b,.aurora i,#entrar::before,.hero-cara{animation:none !important}}
-  /* No celular, mantém o fundo uniforme entre o logo e o cabeçalho. */
+  /* No celular, o cabeçalho só fica sólido depois que a página rola. */
   @media (max-width:899px){
-    body{background-image:none}
-    .topo{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none}
-    .aurora{display:none}
+    .topo{transition:background-color .2s}
+    body.rolou .topo{background:var(--bg)}
   }
 
   /* ===== Acesso: entrar, criar conta e recuperar senha ===== */

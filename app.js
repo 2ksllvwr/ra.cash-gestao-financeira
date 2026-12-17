@@ -1881,6 +1881,9 @@ function iniciarConta(){
 }
 
 function iniciar(){
+  const atualizarCabecalho = () => document.body.classList.toggle('rolou', window.scrollY > 8);
+  window.addEventListener('scroll', atualizarCabecalho, { passive:true });
+  atualizarCabecalho();
   CONTA = null;
   apiSyncAtiva = false;
   abrirDados({ meses:{} });
