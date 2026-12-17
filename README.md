@@ -1,15 +1,14 @@
 <div align="center">
-  <img src="public/assets/logo-wordmark.webp" alt="Ra.cash — Gestão Financeira" width="360">
-  <h1>Ra.cash — Gestão Financeira</h1>
-  <p>Uma aplicação web para organizar receitas, despesas e compromissos financeiros.</p>
-  <img src="public/assets/mascote-4.webp" alt="Mascote do Ra.cash" width="180">
+  <img src="public/assets/mascote-4.webp" alt="" width="190">
+  <h1><img src="public/assets/logo-wordmark.webp" alt="Ra.cash — Gestão Financeira" width="340"></h1>
+  <p>Organize o mês, acompanhe suas contas e planeje os próximos passos.</p>
 </div>
 
 ## Sobre o projeto
 
-O Ra.cash ajuda a acompanhar o orçamento pessoal em uma interface responsiva. Os dados financeiros pertencem à conta autenticada e podem ser sincronizados entre dispositivos. A aplicação também oferece uma experiência local para quem ainda não conectou uma conta.
+O Ra.cash é um aplicativo de gestão financeira pessoal. Reúne contas a pagar, receitas, recorrências, parcelas, metas e previsões em uma interface responsiva, com navegação adaptada a computadores e celulares.
 
-As imagens acima são elementos de marca do aplicativo. Não são capturas de dados de usuários.
+O mascote e o wordmark no cabeçalho são os mesmos arquivos de marca usados pelo aplicativo. Não são capturas de dados de usuários.
 
 ## Funcionalidades
 
@@ -22,6 +21,28 @@ As imagens acima são elementos de marca do aplicativo. Não são capturas de da
 - Migração dos dados locais existentes ao entrar com a conta correspondente.
 - Layout responsivo para dispositivos móveis e computadores.
 
+## Como o aplicativo funciona
+
+### Organizar o mês
+
+Na **Visão geral**, escolha o mês para consultar o saldo, o que já foi pago, as receitas e o que ainda falta pagar. A tela destaca contas vencidas ou próximas do vencimento, apresenta gastos por categoria e mostra uma previsão dos seis meses seguintes com base nas receitas e despesas recorrentes cadastradas.
+
+Em **Contas a pagar** e **Receitas**, adicione lançamentos, informe valores e datas, marque pagamentos ou recebimentos e use filtros e busca para localizar itens. As contas podem ser definidas como fixas ou parceladas; o aplicativo gera os lançamentos futuros correspondentes e permite acompanhar parcelas restantes. Também é possível exportar contas e receitas em CSV.
+
+O **Simulador de compra** estima como uma compra parcelada afetaria a sobra prevista dos próximos meses. É apenas uma simulação: os valores informados não são salvos como lançamentos.
+
+### Metas, histórico e perfil
+
+Em **Metas e histórico**, acompanhe os valores que entraram e saíram ao longo do ano, compare-os com as metas mensais e abra o resumo de cada mês. No **Perfil**, personalize nome, imagem, cor de destaque e tema; acompanhe sequência e conquistas; e crie cofrinhos para objetivos. Os cofrinhos são um acompanhamento separado e não alteram o saldo disponível calculado pelo app.
+
+### Salvamento, conta e sincronização
+
+Sem entrar em uma conta, os dados são mantidos localmente no navegador. Também é possível baixar e restaurar um backup JSON pelo Perfil. Ao criar ou acessar uma conta, os dados passam a ser associados ao usuário e sincronizados com a API do Ra.cash; uma cópia local permite continuar usando o aplicativo no aparelho.
+
+Se houver dados tanto no aparelho quanto na conta, o aplicativo pergunta qual versão preservar e guarda uma cópia local da outra antes de concluir a migração. Se duas sessões alterarem a conta ao mesmo tempo, o conflito é informado para que a pessoa escolha qual versão manter. Falhas temporárias de conexão não descartam as alterações locais: a sincronização é tentada novamente.
+
+O cadastro usa confirmação de e-mail; a tela de acesso também permite entrar, recuperar senha, alterar senha e excluir a conta. A sessão usa cookie `HttpOnly`, e a API server-side valida as operações e separa os dados por usuário.
+
 ## Tecnologias
 
 - JavaScript, HTML e CSS.
@@ -30,7 +51,7 @@ As imagens acima são elementos de marca do aplicativo. Não são capturas de da
 - Vercel Functions para hospedagem da API.
 - Supabase Auth e Postgres como serviços server-side de autenticação e persistência.
 
-O navegador comunica-se com `/api/*`; as credenciais do serviço ficam no ambiente do servidor. O arquivo `.env` contém configuração e não é o banco de dados.
+O navegador comunica-se com `/api/*`; as credenciais do serviço ficam no ambiente do servidor. O arquivo `.env` contém configuração e não é o banco de dados. Dados usados sem uma conta permanecem no armazenamento local do navegador; os dados sincronizados de uma conta ficam no Postgres com políticas de acesso por usuário.
 
 ## Executar localmente
 
