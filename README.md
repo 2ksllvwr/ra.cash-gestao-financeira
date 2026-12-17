@@ -79,63 +79,13 @@ npm run dev
 
 ### Preparar o Supabase
 
-No Supabase, abra **SQL Editor → New query** e execute para criar a tabela de dados por usuário e as políticas RLS:
-
-```sql
-create table if not exists public.user_data (
-  user_id uuid primary key references auth.users(id) on delete cascade,
-  data jsonb not null,
-  updated_at timestamptz not null default now()
-);
-
-alter table public.user_data enable row level security;
-revoke all on public.user_data from public, anon;
-grant select, insert, update on public.user_data to authenticated;
-
-drop policy if exists "Users can read their own data" on public.user_data;
-create policy "Users can read their own data"
-on public.user_data for select
-to authenticated
-using (auth.uid() = user_id);
-
-drop policy if exists "Users can insert their own data" on public.user_data;
-create policy "Users can insert their own data"
-on public.user_data for insert
-to authenticated
-with check (auth.uid() = user_id);
-
-drop policy if exists "Users can update their own data" on public.user_data;
-create policy "Users can update their own data"
-on public.user_data for update
-to authenticated
-using (auth.uid() = user_id)
-with check (auth.uid() = user_id);
-```
-
-Para permitir que a API exclua uma conta e seus dados, crie também esta função:
-
-```sql
-create or replace function public.delete_my_account()
-returns void
-language plpgsql
-security definer
-set search_path = ''
-as $$
-declare
-  current_user_id uuid := auth.uid();
-begin
-  if current_user_id is null then
-    raise exception 'Authentication required';
-  end if;
-
-  delete from public.user_data where user_id = current_user_id;
-  delete from auth.users where id = current_user_id;
-end;
-$$;
-
-revoke all on function public.delete_my_account() from public, anon;
-grant execute on function public.delete_my_account() to authenticated;
-```
+A estrutura da tabela `public.user_data`, suas políticas RLS e a função de exclusão
+estão versionadas em
+[`supabase/migrations/20261217000000_initial_user_data.sql`](./supabase/migrations/20261217000000_initial_user_data.sql).
+No painel do Supabase, abra **SQL Editor → New query**, copie o conteúdo desse arquivo
+e execute. Se a tabela já existir, confirme também que RLS está habilitado e que as
+políticas restringem leitura e escrita a `auth.uid() = user_id`. Antes de executar
+em uma tabela preexistente, compare suas colunas e políticas com a migração.
 
 Em **Authentication → Providers → Email**, mantenha o provedor habilitado e ative a confirmação por e-mail. Em **Authentication → URL Configuration**, permita `http://localhost:5173` durante o desenvolvimento e a URL publicada em produção.
 
@@ -185,13 +135,20 @@ npm run build
 
 ## Deploy
 
-O frontend é gerado em `dist/` com `npm run build`. Para deploy na Vercel, configure `SUPABASE_URL`, `SUPABASE_ANON_KEY` (ou `SUPABASE_PUBLISHABLE_KEY`) e `APP_URL` com a URL HTTPS publicada nas variáveis do projeto. Configure o SMTP e os templates no painel do Supabase, não nas variáveis da Vercel. Faça um novo deploy após alterar variáveis do app.
+O frontend é gerado em `dist/` com `npm run build`. Para deploy na Vercel, configure `SUPABASE_URL`, `SUPABASE_ANON_KEY` (ou `SUPABASE_PUBLISHABLE_KEY`) e `APP_URL` com a URL HTTPS canônica publicada nas variáveis do projeto. Configure o mesmo endereço em **Authentication → URL Configuration** no Supabase e permita apenas os redirecionamentos necessários. Configure o SMTP e os templates no painel do Supabase, não nas variáveis da Vercel. Faça um novo deploy após alterar variáveis do app.
+
+O endpoint `GET /api/health` confirma apenas que a função da aplicação está respondendo;
+ele não verifica o banco, Auth, Storage ou SMTP. Use também monitoramento sintético dos
+fluxos de login e sincronização, sem registrar senhas, tokens ou dados financeiros.
 
 ## Estrutura do projeto
 
 ```text
 api/                 Entry points das Vercel Functions
 public/assets/       Marca, mascotes e mídia do aplicativo
+public/privacidade.html  Aviso de Privacidade
+public/termos.html       Termos de Uso
+supabase/migrations/     SQL versionado do banco e RLS
 server/api.js        Lógica compartilhada dos endpoints
 tests/               Testes automatizados da API
 app.js               Interface e comportamento do cliente
@@ -205,6 +162,16 @@ vite.config.js       Configuração Vite e API local
 - Não publique `.env` nem inclua credenciais em commits.
 - `.env.example` contém apenas nomes e valores ilustrativos.
 - A API valida sessão, origem das operações de escrita e formato dos dados.
-- Os dados são protegidos por RLS; cada conta só pode consultar e alterar os próprios dados.
+- A migração configura RLS para que cada conta consulte e altere somente seus próprios dados; confirme que ela foi aplicada no projeto Supabase de produção.
 - Antes de um deploy público, configure o provedor de autenticação e valide os redirecionamentos de e-mail.
 - Não use chaves `service_role` ou `sb_secret_*`; o backend usa a chave pública com a sessão autenticada.
+
+## Checklist operacional antes de abrir ao público
+
+- **Banco e isolamento:** aplique a migração versionada; confirme RLS na tabela `user_data`; teste com duas contas e valide que nenhuma consegue ler ou alterar os dados da outra. Faça e teste uma restauração de backup.
+- **Vercel:** configure variáveis separadamente em Preview e Production; confira o domínio canônico e os redirecionamentos; habilite alertas para falhas de Functions, build e consumo de cotas.
+- **Supabase:** confira limites do plano, uso de banco/Storage/Auth, backups disponíveis e regras atuais de pausa/inatividade. Configure alertas e teste recuperação antes de depender do serviço.
+- **Abuso de autenticação:** configure os limites de Auth do Supabase e avalie CAPTCHA suportado pelo Supabase e firewall/rate limiting do provedor. O projeto não implementa rate limiting distribuído; um contador em memória não seria confiável em Functions serverless.
+- **E-mail:** monitore rejeições e Spam. Para produção, use domínio remetente verificado e configure SPF, DKIM e DMARC; SMTP Gmail pode ter limites de volume e entrega.
+- **Privacidade:** publique as páginas [Aviso de Privacidade](./public/privacidade.html) e [Termos de Uso](./public/termos.html) somente depois de revisar os dados reais do projeto, região dos provedores, retenção e bases legais com orientação jurídica. O texto não é parecer jurídico nem garante conformidade.
+- **Incidentes:** mantenha um canal de contato acessível, um processo para responder a pedidos de titulares e um plano para investigar, conter e comunicar incidentes conforme as obrigações aplicáveis.

@@ -545,7 +545,7 @@
       <label class="ac-lembrar"><input type="checkbox" name="lembrar" checked /> Manter conectado neste aparelho</label>
         <p class="ac-erro" role="alert"></p>
         <button class="ac-botao">Criar minha conta</button>
-        <p class="ac-rodape">Sua conta e seus dados ficam protegidos e disponíveis nos seus aparelhos.</p>
+        <p class="ac-rodape">Com uma conta, você pode sincronizar seus dados entre aparelhos.</p>
       </form>
 
       <form class="ac-painel" id="p-esqueci" novalidate hidden>
@@ -573,6 +573,11 @@
         <p class="ac-erro" role="alert"></p>
         <button class="ac-botao">Salvar nova senha</button>
       </form>
+      <p class="ac-rodape">
+        <a href="/privacidade.html" style="color:#c4b5fd">Aviso de Privacidade</a> ·
+        <a href="/termos.html" style="color:#c4b5fd">Termos de Uso</a> ·
+        <a href="mailto:racashgestaofinanceira@gmail.com" style="color:#c4b5fd">Contato</a>
+      </p>
     </section>
     </div>
 </div>
@@ -667,7 +672,7 @@
     <div class="card" id="categorias"></div>
     </section>
     </div>
-    <div class="grupo"><h2>Próximos 6 meses</h2><button class="btn primary" id="abrir-posso">🤔 Posso comprar?</button></div>
+    <div class="grupo"><h2>Próximos 6 meses</h2><button class="btn primary" id="abrir-posso">🤔 Simular compra</button></div>
     <div class="card" id="previsao"></div>
   </main>
 
@@ -784,7 +789,13 @@
     </div>
     </div>
   </main>
-  <footer class="assinatura">Ra.Cash - Gestão Financeira (Desenvolvido por Thomas Sousa)</footer>
+  <footer class="assinatura">
+    Ra.cash · Gestão Financeira<br>
+    Desenvolvido por Thomas Sousa · Responsável pelo serviço: Thomas Willame<br>
+    <a href="/privacidade.html" style="color:inherit">Privacidade</a> ·
+    <a href="/termos.html" style="color:inherit">Termos</a> ·
+    <a href="mailto:racashgestaofinanceira@gmail.com" style="color:inherit">Contato</a>
+  </footer>
 </div>
 
 <button id="fab" aria-label="Nova conta" title="Atalho: tecla N">+<span class="fab-txt">Nova conta</span></button>
@@ -907,7 +918,8 @@
 
 <dialog id="posso-dlg" aria-labelledby="posso-titulo">
   <form id="posso-form" novalidate>
-    <h3 id="posso-titulo">Posso comprar?</h3>
+    <h3 id="posso-titulo">Simular compra</h3>
+    <p class="sub">Estimativa baseada apenas nos dados cadastrados. Não é recomendação financeira nem garantia de que a compra caiba no seu orçamento.</p>
     <label>Quanto custa?<input class="campo valor-grande" name="valor" inputmode="decimal" placeholder="0,00" autocomplete="off" /></label>
     <label>Em quantas vezes?<input class="campo" name="parcelas" type="number" min="1" max="60" value="1" /></label>
     <div id="posso-resultado" aria-live="polite"></div>

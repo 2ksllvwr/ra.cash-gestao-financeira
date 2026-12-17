@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { authSession, authSignup, authVerify, userData } from '../server/api.js';
+import { authSession, authSignup, authVerify, health, userData } from '../server/api.js';
 
 function createRequest(method, { headers = {}, body } = {}) {
   return { method, headers, body };
@@ -29,6 +29,14 @@ async function invoke(handler, req) {
     body: res.payload ? JSON.parse(res.payload) : null,
   };
 }
+
+test('health endpoint reports liveness without exposing service details', async () => {
+  const response = await invoke(health, createRequest('GET'));
+
+  assert.equal(response.status, 200);
+  assert.deepEqual(response.body, { status: 'ok' });
+  assert.equal(response.headers['Cache-Control'], 'no-store');
+});
 
 test('session endpoint returns an anonymous session when no cookies are sent', async () => {
   const response = await invoke(authSession, createRequest('GET'));

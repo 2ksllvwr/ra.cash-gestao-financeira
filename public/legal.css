@@ -1,0 +1,75 @@
+:root {
+  color-scheme: dark;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  color: #f4f4f5;
+  background: #0a0a0b;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  line-height: 1.65;
+}
+
+a {
+  color: #c4b5fd;
+}
+
+.pagina {
+  width: min(760px, calc(100% - 32px));
+  margin: 0 auto;
+  padding: 28px 0 48px;
+}
+
+.marca {
+  display: block;
+  width: min(210px, 65vw);
+  height: auto;
+  margin: 4px auto 24px;
+}
+
+.cartao {
+  padding: clamp(20px, 5vw, 36px);
+  background: #141416;
+  border: 1px solid #242428;
+  border-radius: 18px;
+}
+
+h1,
+h2 {
+  color: #fff;
+  line-height: 1.3;
+}
+
+h1 {
+  margin: 0 0 8px;
+  font-size: clamp(26px, 5vw, 34px);
+}
+
+h2 {
+  margin: 28px 0 8px;
+  font-size: 19px;
+}
+
+p,
+li {
+  color: #d4d4d8;
+}
+
+.atualizacao,
+.voltar {
+  color: #a1a1aa;
+  font-size: 14px;
+}
+
+.voltar {
+  display: inline-block;
+  margin-top: 24px;
+}
+
+address {
+  font-style: normal;
+}

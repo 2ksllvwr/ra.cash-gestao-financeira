@@ -874,15 +874,15 @@ function simular(){
   const meses = previsao().map((p,i) => ({ ...p, depois: (cent(p.sobra) - (i < n ? cent(parcela) : 0))/100 }));
   const afetados = meses.slice(0, Math.min(n,6)), ruins = afetados.filter(p => p.depois < 0);
   const semRenda = afetados.every(p => !p.entra);
-  const [nivelCara, titulo, texto] = semRenda ? [1, 'Falta sua renda', 'Cadastre em Receitas o que entra todo mês para eu calcular.']
-    : !ruins.length ? [3, 'Cabe no bolso', 'Sobra dinheiro em todos os meses simulados.']
-    : ruins.length < afetados.length ? [1, 'Vai apertar', `Fica no vermelho em ${ruins.map(p => mesCurto(p.chave).toLowerCase()).join(', ')}.`]
-    : [0, 'Melhor esperar', 'Fica no vermelho em todos os meses simulados.'];
+  const [nivelCara, titulo, texto] = semRenda ? [1, 'Renda não cadastrada', 'Cadastre em Receitas o que entra todo mês para calcular esta estimativa.']
+    : !ruins.length ? [3, 'Saldo projetado positivo', 'A projeção mostra saldo positivo em todos os meses simulados.']
+    : ruins.length < afetados.length ? [1, 'Saldo negativo em alguns meses', `A projeção fica negativa em ${ruins.map(p => mesCurto(p.chave).toLowerCase()).join(', ')}.`]
+    : [0, 'Saldo negativo na projeção', 'A projeção fica negativa em todos os meses simulados.'];
   saida.innerHTML = `<div class="veredito">${carinha(nivelCara)}<div><strong>${titulo}</strong><div class="sub">${texto}</div></div></div>
     <div class="sub">${n}x de <b>${fmt.format(parcela)}</b>${n > 6 ? ` · continua por mais ${n-6} meses depois destes` : ''}</div>
     <table class="simu"><tr><th>Mês</th><th>Sobraria</th><th>Com a compra</th></tr>${meses.map(p =>
       `<tr><td>${mesCurto(p.chave)}</td><td>${fmt.format(p.sobra)}</td><td class="${p.depois < 0 ? 'negativo' : ''}">${fmt.format(p.depois)}</td></tr>`).join('')}</table>
-    <p class="sub">Começando no mês que vem. Considera só o que já está cadastrado, sem gastos do dia a dia.</p>`;
+    <p class="sub">Começando no mês que vem. Considera só o que já está cadastrado e não inclui gastos variáveis ou informações ausentes.</p>`;
 }
 
 /* ===== Resumo do mês ===== */

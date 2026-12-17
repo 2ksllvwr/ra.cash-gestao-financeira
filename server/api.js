@@ -219,6 +219,10 @@ async function endpoint(req, res, allowed, action) {
   }
 }
 
+export function health(req, res) {
+  return endpoint(req, res, ['GET'], async () => ({ body: { status: 'ok' } }));
+}
+
 export function authSignup(req, res) {
   return endpoint(req, res, ['POST'], async () => {
     const body = await readJson(req);

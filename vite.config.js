@@ -1,5 +1,6 @@
 import { loadEnv } from 'vite';
 import {
+  health,
   authLogin,
   authLogout,
   authPassword,
@@ -13,6 +14,7 @@ import {
 } from './server/api.js';
 
 const routes = new Map([
+  ['GET /api/health', health],
   ['POST /api/auth/signup', authSignup],
   ['POST /api/auth/login', authLogin],
   ['POST /api/auth/verify', authVerify],
