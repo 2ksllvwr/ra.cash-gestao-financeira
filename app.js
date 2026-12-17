@@ -1757,7 +1757,7 @@ function iniciarAcesso(){
   $('#p-codigo').addEventListener('submit', async event => {
     event.preventDefault();
     const form = event.currentTarget, token = form.elements.token.value.trim();
-    if (!/^\d{6}$/.test(token)) return marcar(form, 'token', 'Digite o código de seis dígitos recebido por e-mail.');
+    if (!/^\d{8}$/.test(token)) return marcar(form, 'token', 'Digite o código de oito dígitos recebido por e-mail.');
     if (!verificacaoEmailPendente){
       try{ verificacaoEmailPendente = sessionStorage.getItem('racash_pending_email') || ''; }catch(error){ console.warn('Não foi possível recuperar o e-mail temporário.', error); }
     }

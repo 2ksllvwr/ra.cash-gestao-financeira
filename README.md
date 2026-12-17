@@ -137,7 +137,37 @@ revoke all on function public.delete_my_account() from public, anon;
 grant execute on function public.delete_my_account() to authenticated;
 ```
 
-Em **Authentication → Providers → Email**, mantenha o provedor habilitado e ative a confirmação por e-mail. Configure o template para apresentar o código `{{ .Token }}`. Em **Authentication → URL Configuration**, permita `http://localhost:5173` durante o desenvolvimento e a URL publicada em produção. Para envio confiável de e-mails em produção, configure SMTP.
+Em **Authentication → Providers → Email**, mantenha o provedor habilitado e ative a confirmação por e-mail. Em **Authentication → URL Configuration**, permita `http://localhost:5173` durante o desenvolvimento e a URL publicada em produção.
+
+#### SMTP personalizado
+
+O Supabase Auth continua gerenciando cadastro, confirmação e recuperação. SMTP é apenas o serviço que entrega os e-mails; escolha qualquer provedor compatível com SMTP e verifique o domínio remetente conforme as instruções dele. No Supabase, abra **Authentication → Email → SMTP Settings**, habilite o SMTP personalizado e preencha os dados fornecidos pelo seu provedor:
+
+| Campo | Valor |
+| --- | --- |
+| Host e porta | Os informados pelo provedor SMTP |
+| Usuário e senha | As credenciais SMTP do provedor |
+| Sender email | Um endereço permitido/verificado, como `no-reply@seudominio.com` |
+| Sender name | `Ra.cash` |
+
+As credenciais SMTP ficam nas configurações do Supabase, não no `.env` do Ra.cash nem no frontend. Nenhum provedor SMTP específico está integrado ou escolhido pelo aplicativo.
+
+Para usar uma conta Gmail dedicada, os parâmetros normalmente são:
+
+| Campo | Valor |
+| --- | --- |
+| Host | `smtp.gmail.com` |
+| Porta | `465` com SSL ou `587` com TLS |
+| Usuário | Endereço Gmail completo |
+| Senha | Senha de app do Google |
+| Sender email | O mesmo endereço Gmail usado como usuário |
+| Sender name | `Ra.cash - Gestão Financeira` |
+
+Ative a verificação em duas etapas na conta Google e gere uma senha de app para o SMTP; não use a senha normal da conta. Guarde-a somente nas configurações SMTP do Supabase. O remetente continuará sendo `@gmail.com`, e o Gmail pode limitar ou bloquear envios automatizados; use essa opção para começar/baixo volume, não como garantia de entrega em produção.
+
+Em **Authentication → Email Templates**, personalize o assunto e o HTML de confirmação e recuperação. O fluxo de cadastro do Ra.cash usa um código de oito dígitos, então mantenha `{{ .Token }}` no modelo de confirmação. Para recuperação, mantenha o link de confirmação/redirecionamento do Supabase (`{{ .ConfirmationURL }}`), que retorna ao app.
+
+É possível incluir o logo no corpo do e-mail com uma imagem hospedada publicamente, por exemplo `https://seu-dominio.com/assets/logo-mascot.webp`. A imagem de avatar exibida ao lado do remetente na caixa de entrada é diferente: SMTP não a controla diretamente; sua exibição depende de recursos como BIMI e do suporte do provedor de e-mail.
 
 ## Verificações
 
@@ -155,7 +185,7 @@ npm run build
 
 ## Deploy
 
-O frontend é gerado em `dist/` com `npm run build`. Para deploy na Vercel, configure `SUPABASE_URL`, `SUPABASE_ANON_KEY` (ou `SUPABASE_PUBLISHABLE_KEY`) e `APP_URL` com a URL HTTPS publicada nas variáveis do projeto. Faça um novo deploy após alterar variáveis.
+O frontend é gerado em `dist/` com `npm run build`. Para deploy na Vercel, configure `SUPABASE_URL`, `SUPABASE_ANON_KEY` (ou `SUPABASE_PUBLISHABLE_KEY`) e `APP_URL` com a URL HTTPS publicada nas variáveis do projeto. Configure o SMTP e os templates no painel do Supabase, não nas variáveis da Vercel. Faça um novo deploy após alterar variáveis do app.
 
 ## Estrutura do projeto
 

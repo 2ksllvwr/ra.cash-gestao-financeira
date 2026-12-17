@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { authSession, authSignup, userData } from '../server/api.js';
+import { authSession, authSignup, authVerify, userData } from '../server/api.js';
 
 function createRequest(method, { headers = {}, body } = {}) {
   return { method, headers, body };
@@ -52,6 +52,37 @@ test('signup rejects invalid credentials before contacting the auth provider', a
 
   assert.equal(response.status, 400);
   assert.equal(response.body.message, 'Digite um e-mail válido.');
+});
+
+test('email verification accepts eight-digit codes and rejects six-digit codes', async () => {
+  const configKeys = [
+    'SUPABASE_URL',
+    'VITE_SUPABASE_URL',
+    'SUPABASE_ANON_KEY',
+    'SUPABASE_PUBLISHABLE_KEY',
+    'VITE_SUPABASE_ANON_KEY',
+  ];
+  const originalConfig = new Map(configKeys.map(key => [key, process.env[key]]));
+
+  for (const key of configKeys) delete process.env[key];
+  try {
+    const shortCode = await invoke(authVerify, createRequest('POST', {
+      body: { email: 'teste@example.com', token: '123456' },
+    }));
+    assert.equal(shortCode.status, 400);
+    assert.equal(shortCode.body.message, 'Digite o código de oito dígitos enviado por e-mail.');
+
+    const eightDigitCode = await invoke(authVerify, createRequest('POST', {
+      body: { email: 'teste@example.com', token: '12345678' },
+    }));
+    assert.equal(eightDigitCode.status, 503);
+    assert.equal(eightDigitCode.body.message, 'O serviço de contas está indisponível. Tente novamente mais tarde.');
+  } finally {
+    for (const [key, value] of originalConfig) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  }
 });
 
 test('state-changing requests reject a mismatched origin', async () => {

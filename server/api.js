@@ -253,8 +253,8 @@ export function authLogin(req, res) {
 export function authVerify(req, res) {
   return endpoint(req, res, ['POST'], async () => {
     const body = await readJson(req);
-    if (typeof body.email !== 'string' || typeof body.token !== 'string' || !/^\d{6}$/.test(body.token.trim())) {
-      throw new ApiError(400, 'Digite o código de seis dígitos enviado por e-mail.');
+    if (typeof body.email !== 'string' || typeof body.token !== 'string' || !/^\d{8}$/.test(body.token.trim())) {
+      throw new ApiError(400, 'Digite o código de oito dígitos enviado por e-mail.');
     }
     const { data, error } = await authClient().auth.verifyOtp({
       email: body.email.trim().toLowerCase(),
