@@ -1,0 +1,971 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+<title>Ra.cash · Gestão Financeira</title>
+<link rel="icon" type="image/png" href="/assets/favicon.png" />
+<style>
+  :root{--bg:#0a0a0b;--card:#141416;--line:#242428;--text:#f4f4f5;--muted:#909099;--accent:#8b5cf6;--ok:#34d399;--warn:#fbbf24;--bad:#f87171;color-scheme:dark}
+  :root[data-tema="claro"]{--bg:#f6f6f7;--card:#ffffff;--line:#e4e4e8;--text:#18181b;--muted:#66666f;--accent:#7c3aed;--ok:#047857;--warn:#a16207;--bad:#dc2626;color-scheme:light}
+  *{box-sizing:border-box}
+  [hidden]{display:none !important}
+  html,body{margin:0;background:var(--bg);color:var(--text);font:500 15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Inter,Arial}
+  button,input,select{font:inherit;color:inherit}
+  button{cursor:pointer;background:none;border:0;padding:0}
+  :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .wrap{max-width:680px;margin:0 auto;padding:0 16px 170px}
+  .topo{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;align-items:center;gap:12px;padding:12px 0}
+  .foto{width:42px;height:42px;flex:none;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:var(--card);border:1px solid var(--line);font-weight:700}
+  .foto img{width:100%;height:100%;object-fit:cover}
+  .foto.grande{width:96px;height:96px;font-size:36px;margin:0 auto}
+  .ola{flex:1;min-width:0}
+  .ola strong{display:block;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sub{font-size:13px;color:var(--muted)}
+  #salvar{flex:none;border:1px solid var(--line);border-radius:999px;padding:7px 14px;font-size:13px;font-weight:600}
+  #salvar.ok{color:var(--ok)}
+  #salvar.pendente{color:#18181b;background:#fbbf24;border-color:#fbbf24}
+  .mes{display:flex;align-items:center;justify-content:space-between;margin:4px 0 12px}
+  .mes button{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);font-size:18px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:12px}
+  .rotulo{font-size:13px;color:var(--muted);margin:0}
+  h2{font-size:14px;margin:22px 0 8px;color:var(--muted);font-weight:600}
+  #k-falta{font-size:42px;font-weight:750;letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin:2px 0 12px}
+  .barra{height:6px;border-radius:99px;background:var(--line);overflow:hidden;margin:8px 0}
+  .barra div{height:100%;width:0;background:var(--ok);transition:width .5s ease}
+  .faixa{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:18px;overflow:hidden;margin-bottom:12px}
+  .faixa div{background:var(--card);padding:12px 16px}
+  .faixa strong{font-size:17px;font-variant-numeric:tabular-nums}
+  .negativo{color:var(--bad)}
+  .lista{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+  .item{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:6px 14px 6px 6px}
+  .marca{width:44px;height:44px;flex:none;display:grid;place-items:center}
+  .marca i{width:26px;height:26px;border-radius:50%;border:2px solid var(--muted);display:grid;place-items:center;font-style:normal;font-size:15px;color:transparent;transition:.2s}
+  .item.vencida .marca i{border-color:var(--bad)} .item.perto .marca i{border-color:var(--warn)}
+  .item.paga .marca i{background:var(--ok);border-color:var(--ok);color:var(--bg)}
+  .item.pop .marca i{animation:pop .45s ease}
+  .abre{flex:1;min-width:0;display:flex;align-items:center;gap:10px;text-align:left;padding:6px 0}
+  .abre .info{flex:1;min-width:0}
+  .abre .nome{display:block;overflow-wrap:anywhere}
+  .abre .sub{display:block}
+  .abre b{white-space:nowrap;font-variant-numeric:tabular-nums}
+  .item.paga .nome,.item.paga b{color:var(--muted);text-decoration:line-through}
+  .vencida .prazo{color:var(--bad)} .perto .prazo{color:var(--warn)} .paga .prazo{color:var(--ok)}
+  .vazio{color:var(--muted);text-align:center;padding:20px}
+  .seg{display:flex;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:3px;gap:3px}
+  .seg button,.seg label span{flex:1;padding:8px;border-radius:9px;color:var(--muted);text-align:center;display:block}
+  .seg [aria-pressed="true"],.seg input:checked+span{background:var(--line);color:var(--text)}
+  .seg label{flex:1;cursor:pointer;position:relative}
+  .seg input{position:absolute;opacity:0}
+  .seg input:focus-visible+span{outline:2px solid var(--accent)}
+  .chips{display:flex;gap:6px;overflow-x:auto;margin:10px 0;padding:2px}
+  .chips button{flex:none;border:1px solid var(--line);border-radius:99px;padding:5px 12px;font-size:13px;color:var(--muted)}
+  .chips [aria-pressed="true"]{background:var(--text);border-color:var(--text);color:var(--bg)}
+  .campo{display:block;width:100%;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:11px 12px;min-width:0;margin-top:4px}
+  .total{display:flex;justify-content:space-between;padding:14px 4px;font-weight:700}
+  .btn{border:1px solid var(--line);border-radius:12px;padding:11px 14px;font-weight:600}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  .btn.perigo{color:var(--bad)}
+  .btn.cheio{width:100%}
+  .cat{margin-bottom:12px} .cat:last-child{margin-bottom:0}
+  .cat p{display:flex;justify-content:space-between;margin:0}
+  .cat .barra{margin:4px 0 0} .cat .barra div{background:var(--muted)}
+  .linha{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center}
+  .centro{text-align:center}
+  .relogio{font-size:48px;font-weight:700;font-variant-numeric:tabular-nums}
+  .acoes{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:12px}
+  #fab{position:fixed;z-index:6;right:max(16px,calc(50% - 324px));bottom:calc(82px + env(safe-area-inset-bottom));width:56px;height:56px;border-radius:50%;background:var(--accent);color:#fff;font-size:30px;line-height:1;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+  nav{position:fixed;z-index:6;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center;padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
+  nav button{flex:1;max-width:160px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;color:var(--muted);padding:4px}
+  nav button[aria-current="page"]{color:var(--text)}
+  nav button[aria-current="page"] svg{stroke:var(--accent)}
+  nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  dialog{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:20px;padding:20px;width:min(420px,calc(100% - 16px));max-height:92dvh}
+  dialog[open]{animation:sobe .22s ease}
+  dialog::backdrop{background:rgba(0,0,0,.6)}
+  dialog h3{margin:0 0 12px;font-size:18px}
+  dialog label{display:block;margin-top:12px;font-size:13px;color:var(--muted)}
+  dialog label .campo{color:var(--text);font-size:15px}
+  dialog .seg label{margin:0}
+  .valor-grande{font-size:28px !important;font-weight:700}
+  .botoes{display:flex;gap:8px;margin-top:18px}
+  .botoes .btn{flex:1}
+  .check{display:flex !important;gap:10px;align-items:center;color:var(--text) !important;font-size:15px !important}
+  .check input{width:20px;height:20px;accent-color:var(--accent)}
+  .aviso{position:fixed;z-index:7;left:50%;transform:translateX(-50%);bottom:calc(148px + env(safe-area-inset-bottom));background:var(--text);color:var(--bg);border-radius:12px;padding:10px 16px;display:flex;gap:16px;align-items:center;width:max-content;max-width:calc(100% - 32px)}
+  .aviso button{font-weight:800;color:inherit;text-decoration:underline}
+  .fab-txt,.marca-app{display:none}
+  :root{--letreiro-escuro:url("/assets/logo-wordmark.webp")}
+  .logo{display:flex;flex-direction:column;align-items:center;gap:8px}
+  .logo i{display:block;width:100%;background:center/contain no-repeat}
+  .logo .bicho{aspect-ratio:465/339;width:52%;background-image:url("/assets/logo-mascot.webp")}
+  .logo .letreiro{aspect-ratio:878/234;background-image:var(--letreiro-escuro)}
+  :root[data-tema="claro"] .logo .letreiro{background-image:url("/assets/logo-wordmark-light.webp")}
+  .logo-topo{flex-direction:row;justify-content:center;padding-top:12px}
+  .logo-topo .bicho{width:52px} .logo-topo .letreiro{width:150px}
+  .logo-rodape{width:200px;margin:36px auto 0}
+  .item.paga[data-tipo="receitas"] .nome,.item.paga[data-tipo="receitas"] b{text-decoration:none;color:var(--text)}
+  .cara{display:block;width:100%;aspect-ratio:546/502;object-fit:contain}
+  .personagem{width:190px;max-width:100%;margin:0 auto 6px}
+  .personagem.pula{animation:pula .6s ease}
+  @keyframes pula{35%{transform:translateY(-12px) scale(1.08)}70%{transform:translateY(2px) scale(.97)}}
+  .nivel{font-size:20px}
+  .pct{font-size:40px;font-weight:800;margin-top:6px;font-variant-numeric:tabular-nums}
+  .meta-barra{height:12px}
+  .trilha{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:14px 0}
+  .trilha div{opacity:.6;font-size:11px}
+  .trilha div.atual{opacity:1;font-weight:800}
+  .anual{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .anual strong{font-size:20px}
+  .grafico{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:2px;margin-top:14px}
+  .col{text-align:center;min-width:0;overflow:hidden;font-size:11px;color:var(--muted);text-transform:capitalize}
+  .barras{height:220px;position:relative;display:flex;align-items:flex-end;justify-content:center;gap:3px;border-bottom:1px solid var(--line)}
+  .barras i{width:38%;max-width:22px;border-radius:5px 5px 0 0}
+  .barras i.in,.legenda .in{background:var(--ok)}
+  .barras i.out,.legenda .out{background:var(--muted)}
+  .barras u{position:absolute;left:4%;right:4%;border-top:2px dashed var(--text)}
+  .col .face{width:100%;max-width:44px;aspect-ratio:1;margin:8px auto 2px}
+  .agora-mes{color:var(--text);font-weight:800}
+  .legenda{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+  .legenda i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
+  .legenda i.alvo{height:0;width:16px;border-top:2px dashed var(--text);vertical-align:middle}
+  .mes-hist{display:grid;grid-template-columns:56px repeat(3,minmax(0,1fr));gap:10px 14px;align-items:center}
+  .mes-hist>div:nth-child(2){grid-column:2/-1}
+  .mes-hist>div:nth-child(3){grid-column:2}
+  .mes-hist .rotulo{font-size:12px}
+  .mes-hist .face{width:56px;text-align:center}
+  .cabecalho{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:14px}
+  .cabecalho h1{font-size:22px;letter-spacing:-.01em;margin:0}
+  .cabecalho .mes{margin:0;gap:10px}
+  .cabecalho .mes strong{min-width:160px;text-align:center}
+  .dois{display:flex;gap:8px} .dois .btn{flex:1}
+  .grupo{display:flex;justify-content:space-between;align-items:baseline;margin:18px 2px 8px}
+  .grupo h2{margin:0}
+  .btn,.item,.mes button,.chips button,#salvar,#fab{transition:border-color .15s,background-color .15s,filter .15s}
+  .btn:hover,.mes button:hover,.chips button:hover,.item:hover{border-color:var(--muted)}
+  .btn.primary:hover,#fab:hover{filter:brightness(1.1);border-color:var(--accent)}
+  #k-caixa,#k-saldo,.faixa strong,.total span{font-variant-numeric:tabular-nums}
+  .assinatura{margin-top:auto;padding:36px 0 4px;text-align:center;font-size:11px;letter-spacing:.03em;color:var(--muted);opacity:.7}
+  .wrap{min-height:100vh;display:flex;flex-direction:column}
+  .wrap>*{width:100%}
+  #barra-fixa,#borda,#painel{display:none}
+  /* Abertura */
+  #abertura{position:fixed;inset:0;z-index:20;background:#000;color:#f4f4f5;display:grid;place-items:center;overflow:auto;transition:opacity .4s,transform .4s}
+  #abertura.saindo{opacity:0;transform:scale(1.04);pointer-events:none}
+  #fase-video{position:absolute;inset:0;display:grid;place-items:center}
+  #intro{width:min(50%,640px);max-height:50vh;object-fit:contain}
+  .ab-botoes{position:absolute;right:24px;bottom:24px;display:flex;gap:8px}
+  .ab-botoes button{border:1px solid #333;border-radius:99px;padding:8px 16px;color:#a1a1aa;font-size:13px}
+  .ab-botoes button:hover{color:#fff;border-color:#8b5cf6}
+  #fase-entrar{display:flex;flex-direction:column;align-items:center;gap:18px;padding:24px;animation:surge .6s ease}
+  #abertura .logo-entrada{width:min(340px,80vw);margin:0}
+  #abertura .logo-entrada .letreiro,:root[data-tema="claro"] #abertura .logo-entrada .letreiro{background-image:var(--letreiro-escuro)}
+  #entrar-ola{margin:8px 0 0;color:#a1a1aa}
+  #entrar{display:flex;flex-direction:column;align-items:center;gap:10px;min-width:220px;padding:22px 32px;border-radius:22px;border:1px solid #26262b;background:#0f0f12;transition:border-color .2s,transform .2s,box-shadow .2s}
+  #entrar:hover,#entrar:focus-visible{border-color:var(--accent);transform:translateY(-4px);box-shadow:0 16px 50px -20px var(--accent)}
+  #entrar .foto{background:#17171a;border-color:#33333a}
+  #entrar-foto .cara{width:88%}
+  #entrar strong{font-size:18px}
+  #entrar .ir{font-size:13px;color:#fff;background:var(--accent);border-radius:99px;padding:6px 18px}
+  .foto .cara{aspect-ratio:auto;height:100%;object-fit:contain}
+  /* Tutorial: destaca a parte explicada e mostra um cartão ao lado */
+  #tutorial{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:transparent;color:var(--text);overflow:hidden}
+  #tutorial::backdrop{background:transparent}
+  #tut-foco{position:fixed;border-radius:16px;border:2px solid var(--accent);box-shadow:0 0 0 200vmax rgba(0,0,0,.72);pointer-events:none;transition:top .25s,left .25s,width .25s,height .25s}
+  #tut-foco.nenhum{top:50%;left:50%;width:0;height:0;border:0}
+  #tut-cartao{position:fixed;width:min(390px,calc(100vw - 24px));max-height:calc(100vh - 24px);overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px 20px;box-shadow:0 24px 60px -20px #000}
+  #tut-cartao h3{margin:4px 0 8px;font-size:18px}
+  #tut-texto p{margin:0 0 8px}
+  #tut-texto ul,#tut-texto ol{margin:0 0 8px;padding-left:20px}
+  #tut-texto li{margin:3px 0}
+  #tut-texto .cara{display:block;width:88px;margin:0 auto 8px}
+  #tut-progresso{height:4px;border-radius:99px;background:var(--line);margin:10px 0 14px}
+  #tut-progresso i{display:block;height:100%;border-radius:99px;background:var(--accent);transition:width .25s}
+  .tut-botoes{display:flex;align-items:center;gap:8px}
+  #tut-pular{margin-right:auto;color:var(--muted);text-decoration:underline;font-size:13px}
+
+  /* Avisos, previsão, simulador e resumo */
+  .alerta{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;background:var(--card);border:1px solid color-mix(in srgb,var(--accent) 50%,var(--line));border-radius:14px;padding:10px 14px;margin-bottom:10px}
+  .alerta .btn{padding:7px 12px;font-size:13px}
+  .prev{display:grid;grid-template-columns:80px 1fr 120px;gap:12px;align-items:center;padding:5px 0;font-size:14px}
+  .prev b{text-align:right;font-variant-numeric:tabular-nums}
+  .prev-barras{display:flex;flex-direction:column;gap:3px}
+  .prev-barras i{display:block;height:6px;border-radius:99px}
+  .prev-barras i.in{background:var(--ok)} .prev-barras i.out{background:var(--muted)}
+  .veredito{display:flex;gap:12px;align-items:center;margin:14px 0 8px}
+  .veredito .cara{width:80px;flex:none} .veredito strong{font-size:18px}
+  .simu{width:100%;border-collapse:collapse;margin:10px 0;font-size:13px;font-variant-numeric:tabular-nums}
+  .simu th,.simu td{text-align:right;padding:4px 0;border-bottom:1px solid var(--line)}
+  .simu th:first-child,.simu td:first-child{text-align:left}
+  .resumo-linha{padding:8px 0;border-bottom:1px solid var(--line)}
+  .ver-resumo{grid-column:1/-1;padding:7px;font-size:13px}
+  body.oculto :is(#resumo-corpo .v,.prev b){filter:blur(7px)}
+  /* Perfil */
+  .foto img[src^="data:image/webp"]{object-fit:contain}
+  .cartao{border-radius:22px;padding:20px;margin-bottom:12px;text-align:center;color:#fff;background:linear-gradient(140deg,color-mix(in srgb,var(--accent) 75%,#000),#16121f 75%);box-shadow:0 18px 40px -22px var(--accent)}
+  .cartao .linha{font-size:12px;opacity:.85}
+  .cartao .linha strong{font-size:18px} .cartao .linha strong i{color:#fff;font-style:normal}
+  .cartao .foto{margin:16px auto 8px;background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.3)}
+  .cartao h3{margin:0 0 14px;font-size:20px}
+  .seq{display:flex;align-items:center;gap:16px}
+  .seq-num{font-size:34px;font-weight:800;white-space:nowrap}
+  .medalhas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .medalha{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 8px}
+  .medalha i{font-style:normal;font-size:26px}
+  .medalha strong{font-size:13px} .medalha .sub{font-size:11px}
+  .medalha:not(.ok){opacity:.55}
+  .medalha.ok{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--card))}
+  .cofres{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
+  .cofres .card{margin:0 0 4px} .cofres .vazio{grid-column:1/-1}
+  .cofres .barra div{background:var(--accent)}
+  .cofre-acoes{display:flex;gap:6px;margin-top:10px} .cofre-acoes .btn{padding:7px 10px;font-size:13px}
+  .cores,.avatares{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+  .cores button{width:32px;height:32px;border-radius:50%;border:2px solid var(--card)}
+  .cores [aria-pressed="true"]{outline:2px solid var(--text)}
+  .avatares button{width:52px;height:52px;border-radius:14px;border:1px solid var(--line);display:grid;place-items:center;padding:3px}
+  .avatares img{width:100%;height:100%;object-fit:contain}
+  .avatares [aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+  body.oculto .cofre .v{filter:blur(7px)}
+  body.oculto :is(.v,#k-falta,#progresso,.faixa strong,#k-areceber,#comparacao,#fila-info,.abre b,#total,#total-rec,.grupo b,
+    #categorias .cat p span:last-child,#meta-card .linha,#meta-card>.sub,#anual strong,.mes-hist b,.mes-hist .sub,#escala,#planos .sub,#aviso-txt){filter:blur(7px);user-select:none}
+  /* ===== Acabamento visual ===== */
+  body{background-image:radial-gradient(900px 420px at 85% -8%,color-mix(in srgb,var(--accent) 16%,transparent),transparent 70%),radial-gradient(700px 420px at -5% 105%,color-mix(in srgb,var(--accent) 9%,transparent),transparent 70%);background-attachment:fixed}
+  .topo{background:transparent}
+  .card,.faixa,.item{box-shadow:0 10px 30px -22px rgba(0,0,0,.8)}
+  .resumo .card{background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 24%,var(--card)),var(--card) 68%);border-color:color-mix(in srgb,var(--accent) 45%,var(--line));position:relative;overflow:hidden}
+  .resumo .card::after{content:"";position:absolute;width:220px;height:220px;right:-70px;top:-110px;border-radius:50%;border:34px solid color-mix(in srgb,var(--accent) 16%,transparent);pointer-events:none}
+  .faixa div{transition:background-color .2s}
+  .faixa div:hover{background:color-mix(in srgb,var(--accent) 9%,var(--card))}
+  #meta-card{background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 18%,var(--card)),var(--card) 55%)}
+  #categorias .barra div{background:linear-gradient(90deg,var(--accent),color-mix(in srgb,var(--accent) 45%,var(--muted)))}
+  h2::before{content:"";display:inline-block;width:3px;height:12px;border-radius:2px;background:var(--accent);margin-right:8px;vertical-align:-1px}
+  main:not([hidden]){animation:surge .3s ease}
+  @keyframes surge{from{opacity:0;transform:translateY(8px)}}
+  /* ===== Computador ===== */
+  @media (min-width:900px){
+    body{font-size:15px}
+    nav{top:0;right:auto;width:232px;flex-direction:column;justify-content:flex-start;gap:4px;padding:22px 14px;border-top:0;border-right:1px solid var(--line)}
+    nav .marca-app{display:flex;flex:none;height:222px;justify-content:center;padding:0 4px 50px}
+    .logo-topo{display:none}
+    nav button{flex:none;max-width:none;flex-direction:row;gap:12px;font-size:15px;padding:11px 12px;border-radius:12px}
+    nav button:hover{background:var(--bg);color:var(--text)}
+    nav button[aria-current="page"]{background:var(--line)}
+    #fab{z-index:8;left:14px;right:auto;top:192px;transform:translateX(-260px);bottom:auto;width:204px;height:44px;border-radius:12px;font-size:15px;font-weight:700;box-shadow:none;display:flex;align-items:center;justify-content:center;gap:8px}
+    .fab-txt{display:inline}
+    .wrap{max-width:none;margin:0;padding:72px 40px 20px}
+    .wrap>*{max-width:1120px;margin-left:auto;margin-right:auto}
+    .topo{padding:18px 0 14px;border-bottom:1px solid var(--line);margin-bottom:18px}
+    .ola strong{font-size:20px}
+    #salvar{padding:9px 22px;font-size:14px}
+    .mes{justify-content:flex-start;gap:14px}
+    .mes strong{min-width:190px;text-align:center;font-size:16px}
+    .cabecalho{margin-bottom:18px}
+    .cabecalho h1{font-size:24px}
+    .cabecalho .mes button{width:36px;height:36px}
+    nav button[aria-current="page"]{box-shadow:inset 3px 0 0 var(--accent)}
+    #tela-inicio .resumo{display:grid;grid-template-columns:minmax(300px,1fr) 1.4fr;gap:14px;margin-bottom:8px}
+    .resumo .card,.resumo .faixa{margin:0}
+    .colunas{display:grid;grid-template-columns:1.4fr 1fr;gap:24px;align-items:start}
+    #comparacao{text-align:left}
+    .barra-contas{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+    .barra-contas .seg{width:250px}
+    .barra-contas .chips{margin:0}
+    .barra-contas #busca{width:auto;flex:1;min-width:200px;margin:0 !important}
+    #lista{gap:6px}
+    #lista .item:hover,#fila .item:hover{border-color:var(--muted)}
+    #lista .info{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:16px;align-items:center}
+    #lista .abre b{min-width:130px;text-align:right}
+    .rodape-contas{display:flex;justify-content:space-between;align-items:center}
+    .rodape-contas .total{order:2;gap:16px}
+    .rodape-contas .btn{width:auto}
+    #planos{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:14px}
+    #planos .vazio{grid-column:1/-1}
+    .perfil-grid{display:grid;grid-template-columns:380px 1fr;gap:24px;align-items:start}
+    .medalhas{grid-template-columns:repeat(4,minmax(0,1fr)) !important}
+    .aviso{bottom:24px;left:50%}
+    .topo{position:static}
+    /* lateral escondida, aparece por cima do conteúdo */
+    nav{transform:translateX(-100%);visibility:hidden;box-shadow:24px 0 60px -30px rgba(0,0,0,.9)}
+    nav,#fab,#barra-fixa{transition:transform .25s ease,opacity .2s ease,visibility .25s}
+    #fab{visibility:hidden}
+    body.lateral nav{transform:none;visibility:visible}
+    body.lateral #fab{transform:none;visibility:visible}
+    body.lateral #barra-fixa{transform:translateY(-100%);opacity:0;visibility:hidden}
+    #borda{display:flex;align-items:center;position:fixed;z-index:5;left:0;top:72px;bottom:0;width:18px}
+    #borda i{font-style:normal;width:16px;height:64px;border-radius:0 10px 10px 0;background:var(--card);border:1px solid var(--line);border-left:0;display:grid;place-items:center;color:var(--muted)}
+    #borda:hover i{color:var(--text);border-color:var(--accent)}
+    body.lateral #borda{opacity:0}
+    #barra-fixa{display:flex;align-items:center;gap:16px;position:fixed;z-index:6;top:0;left:0;right:0;height:64px;padding:0 24px;background:color-mix(in srgb,var(--bg) 78%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+    .logo-barra{flex:1 1 0;flex-direction:row;justify-content:flex-start;gap:8px}
+    .logo-barra .bicho{width:46px}
+    .logo-barra .letreiro{width:118px}
+    .menu-topo{display:flex;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:99px;padding:4px}
+    .menu-topo button{display:flex;align-items:center;gap:7px;padding:7px 14px;border-radius:99px;color:var(--muted);font-size:14px;transition:color .15s,background-color .15s}
+    .menu-topo button:hover{color:var(--text);background:var(--line)}
+    .menu-topo button[aria-current="page"]{color:#fff;background:var(--accent)}
+    .menu-topo svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+    .lado{flex:1 1 0;display:flex;justify-content:flex-end;align-items:center;gap:10px}
+    #novo-topo{padding:8px 14px;font-size:13px;white-space:nowrap}
+    .receitas-grid{display:grid;grid-template-columns:360px 1fr;gap:24px;align-items:start}
+    .anual{grid-template-columns:repeat(4,1fr)}
+    .mes-hist{grid-template-columns:64px 1.6fr 1fr 1fr 1fr}
+    .mes-hist>div:nth-child(n){grid-column:auto}
+  }
+  @media (min-width:900px) and (max-width:1279px){
+    #barra-fixa{gap:10px;padding:0 14px}
+    .menu-topo span,.logo-barra .letreiro,#novo-topo .fab-txt{display:none}
+    .menu-topo button{padding:8px 12px}
+  }
+  @media (prefers-reduced-motion:reduce){#painel,#barra-fixa{transition:none !important}}
+  @media (min-width:900px){
+    nav,#fab{display:none}
+    #painel{display:block;position:fixed;z-index:8;top:0;bottom:0;left:0;width:300px;overflow-y:auto;padding:16px 16px 24px;background:var(--card);border-right:1px solid var(--line);
+      transform:translateX(-100%);visibility:hidden;transition:transform .25s ease,visibility .25s;box-shadow:24px 0 60px -30px rgba(0,0,0,.9)}
+    body.lateral #painel{transform:none;visibility:visible}
+    #painel h2{margin:18px 0 8px}
+    #painel p{margin:0}
+    .p-topo{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+    .logo-painel{flex-direction:row;gap:8px} .logo-painel .bicho{width:42px} .logo-painel .letreiro{width:112px}
+    .olho{width:36px;height:36px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center}
+    .olho:hover{border-color:var(--accent)}
+    .olho svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+    .p-meta{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:10px;border-radius:14px;border:1px solid color-mix(in srgb,var(--accent) 40%,var(--line));background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 22%,var(--card)),var(--card))}
+    .p-meta span span{display:block}
+    .p-meta strong{font-size:17px}
+    .p-cara{width:68px;flex:none}
+    #p-meta .barra{margin:8px 2px 0}
+    .p-acoes{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:12px}
+    .p-acoes .btn{padding:8px;font-size:13px}
+    .p-acoes .primary{grid-column:1/-1}
+    .p-conta{display:flex;align-items:center;gap:8px;padding:7px 0 7px 10px;border-left:3px solid var(--line);margin-bottom:6px;background:var(--bg);border-radius:0 10px 10px 0;padding-right:8px}
+    .p-conta.perto{border-left-color:var(--warn)} .p-conta.vencida{border-left-color:var(--bad)}
+    .p-conta>div{flex:1;min-width:0;font-size:13px}
+    .p-conta>div>span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .p-conta button{border:1px solid var(--line);border-radius:99px;font-size:12px;padding:4px 10px}
+    .p-conta button:hover{border-color:var(--ok);color:var(--ok)}
+    .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center;font-size:12px}
+    .cal b{color:var(--muted);font-weight:600;padding-bottom:2px}
+    .cal button{height:32px;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:12px}
+    .cal button:hover{background:var(--line)}
+    .cal button.hoje{background:var(--accent);color:#fff}
+    .cal button.sel{outline:2px solid var(--accent)}
+    .cal i{display:flex;gap:2px;height:5px}
+    #painel u{display:inline-block;width:5px;height:5px;border-radius:50%;text-decoration:none}
+    u.warn{background:var(--warn)} u.bad{background:var(--bad)} u.ok{background:var(--ok)} u.in{background:#c4b5fd}
+    :root[data-tema="claro"] u.in{background:#7c3aed}
+    .p-legenda{display:flex;flex-wrap:wrap;gap:10px;font-size:11px;color:var(--muted);margin-top:8px}
+    .p-legenda u{margin-right:4px;vertical-align:1px}
+    .p-dia{margin-top:8px;background:var(--bg);border-radius:10px;padding:10px;font-size:13px}
+    .p-dia div{display:flex;justify-content:space-between;gap:8px;margin-top:4px}
+    .p-dia .sub{display:block}
+  }
+  @keyframes sobe{from{opacity:0;transform:translateY(24px)}}
+  @keyframes pop{50%{transform:scale(1.35)}}
+  @media (prefers-reduced-motion:reduce){*{animation:none !important;transition:none !important}}
+
+  /* ===== Visual 2: mais vida, mesma identidade ===== */
+  html{scrollbar-color:color-mix(in srgb,var(--muted) 45%,transparent) transparent}
+  ::selection{background:color-mix(in srgb,var(--accent) 45%,transparent)}
+  body{background-attachment:fixed;transition:background-color .3s,color .3s}
+  .btn{transition:border-color .15s,background-color .15s,filter .15s,transform .15s,box-shadow .2s}
+  .btn:active,.menu-topo button:active,#entrar:active{transform:scale(.97)}
+  .btn.primary,#fab,.menu-topo button[aria-current="page"]{background-image:linear-gradient(135deg,color-mix(in srgb,var(--accent) 100%,#fff 14%),var(--accent) 60%);box-shadow:0 8px 22px -10px var(--accent)}
+  .btn.primary:hover{transform:translateY(-1px);box-shadow:0 12px 26px -10px var(--accent)}
+  .item{position:relative;transition:border-color .15s,transform .15s,box-shadow .2s}
+  .item:hover{transform:translateY(-1px)}
+  .item.vencida{box-shadow:inset 3px 0 0 var(--bad),0 10px 30px -22px rgba(0,0,0,.8)}
+  .item.perto{box-shadow:inset 3px 0 0 var(--warn),0 10px 30px -22px rgba(0,0,0,.8)}
+  .item.paga{box-shadow:inset 3px 0 0 color-mix(in srgb,var(--ok) 55%,transparent),0 10px 30px -22px rgba(0,0,0,.8)}
+  .card{transition:border-color .2s,box-shadow .2s}
+  .card:hover{border-color:color-mix(in srgb,var(--accent) 30%,var(--line))}
+  .menu-topo button[aria-current="page"]{box-shadow:0 8px 22px -8px var(--accent)}
+  .logo-barra .bicho{transition:transform .3s}
+  .logo-barra:hover .bicho{transform:rotate(-6deg) scale(1.06)}
+  .cabecalho h1{background:linear-gradient(90deg,var(--text) 55%,color-mix(in srgb,var(--accent) 70%,var(--text)));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .vazio{display:flex;flex-direction:column;align-items:center;gap:8px}
+  .vazio .cara{width:76px;opacity:.9}
+  @keyframes flutua{50%{transform:translateY(-6px)}}
+  /* Destaque do dia (Início) */
+  .hero{position:relative;overflow:hidden;display:flex;align-items:center;gap:20px;padding:18px 24px 18px 18px;margin-bottom:14px;border-radius:22px;
+    border:1px solid color-mix(in srgb,var(--accent) 38%,var(--line));background:linear-gradient(120deg,color-mix(in srgb,var(--accent) 22%,var(--card)),var(--card) 72%);box-shadow:0 18px 44px -28px var(--accent)}
+  .hero::before{content:"";position:absolute;left:-40px;top:-60px;width:260px;height:260px;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--accent) 30%,transparent),transparent 70%);pointer-events:none}
+  .hero>*{position:relative}
+  .hero-cara{width:96px;flex:none;animation:flutua 4.5s ease-in-out infinite}
+  .hero-txt{min-width:0;flex:1}
+  .hero-sup{margin:0;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);font-weight:700}
+  .hero-titulo{margin:2px 0 3px;font-size:22px;line-height:1.2;font-weight:750;letter-spacing:-.01em}
+  .hero-acoes{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+  .hero-acoes .btn{padding:9px 14px;font-size:14px;background-color:var(--card)}
+  .hero-acoes .btn.primary{background-color:var(--accent)}
+  body.oculto #hero-sub{filter:blur(7px);user-select:none}
+  /* Ícones e anel nos números */
+  .kic{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:7px;margin-right:8px;vertical-align:-6px;background:color-mix(in srgb,var(--c,var(--accent)) 16%,transparent);color:var(--c,var(--accent))}
+  .kic svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .faixa>div:nth-child(1){--c:var(--ok)} .faixa>div:nth-child(2){--c:var(--accent)} .faixa>div:nth-child(3){--c:#60a5fa} .faixa>div:nth-child(4){--c:var(--warn)}
+  #anel{display:none;position:absolute;right:18px;top:16px;width:66px;height:66px;transform:rotate(-90deg);z-index:1}
+  #anel circle{fill:none;stroke-width:3.4;stroke-linecap:round}
+  #anel .fundo{stroke:color-mix(in srgb,var(--text) 12%,transparent)}
+  #anel .valor{stroke:var(--ok);stroke-dasharray:100;stroke-dashoffset:100;transition:stroke-dashoffset .8s cubic-bezier(.2,.8,.2,1)}
+  #anel-pct{display:none;position:absolute;right:18px;top:16px;width:66px;height:66px;place-items:center;font-size:14px;font-weight:800;z-index:1;font-variant-numeric:tabular-nums}
+  @media (min-width:480px) and (max-width:899px),(min-width:1120px){#anel{display:block} #anel-pct{display:grid}}
+  .confete{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:60}
+  @media (max-width:640px){.hero{flex-wrap:wrap;padding:16px}.hero-cara{width:72px}.hero-titulo{font-size:19px}.hero-acoes{width:100%;justify-content:flex-start}}
+  /* Tela de entrada: aurora, brilho e anel animado */
+  .aurora{position:fixed;inset:0;overflow:hidden;opacity:0;transition:opacity 1.2s;pointer-events:none}
+  #abertura:has(#fase-entrar:not([hidden])) .aurora{opacity:1}
+  .aurora b{position:absolute;width:56vmax;height:56vmax;border-radius:50%;filter:blur(90px);opacity:.5;animation:deriva 22s ease-in-out infinite alternate}
+  .aurora b:nth-child(1){left:-18vmax;top:-22vmax;background:radial-gradient(circle,#6d28d9,transparent 65%)}
+  .aurora b:nth-child(2){right:-20vmax;bottom:-26vmax;background:radial-gradient(circle,#8b5cf6,transparent 65%);animation-duration:28s;animation-delay:-8s}
+  .aurora b:nth-child(3){left:30vw;top:34vh;width:34vmax;height:34vmax;background:radial-gradient(circle,#4c1d95,transparent 65%);opacity:.35;animation-duration:19s;animation-delay:-3s}
+  @keyframes deriva{to{transform:translate(8vmax,6vmax) scale(1.15)}}
+  .aurora i{position:absolute;bottom:-10px;left:var(--x);width:var(--t);height:var(--t);border-radius:50%;background:#c4b5fd;opacity:0;animation:sobeponto var(--d) linear var(--a) infinite}
+  @keyframes sobeponto{10%{opacity:.7}90%{opacity:.4}to{transform:translateY(-105vh);opacity:0}}
+  #fase-entrar{position:relative;z-index:1}
+  #abertura .logo-entrada{filter:drop-shadow(0 0 38px rgba(139,92,246,.45))}
+  @property --ang{syntax:"<angle>";inherits:false;initial-value:0deg}
+  #entrar{position:relative;background:rgba(15,15,18,.72);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+  #entrar::before{content:"";position:absolute;inset:-1px;border-radius:inherit;padding:1.5px;pointer-events:none;
+    background:conic-gradient(from var(--ang),transparent 0 62%,var(--accent) 86%,#fff 100%);
+    -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);animation:gira 4.5s linear infinite}
+  @keyframes gira{to{--ang:360deg}}
+  #entrar .ir{box-shadow:0 8px 24px -8px var(--accent);transition:transform .2s}
+  #entrar:hover .ir{transform:translateX(3px)}
+  .dica-entrar{margin:6px 0 0;font-size:12px;color:#71717a}
+  .dica-entrar kbd{font:inherit;border:1px solid #33333a;border-radius:6px;padding:1px 6px;color:#a1a1aa;background:#121215}
+  @media (hover:none),(max-width:899px){.dica-entrar{display:none}}
+  @media (prefers-reduced-motion:reduce){.aurora b,.aurora i,#entrar::before,.hero-cara{animation:none !important}}
+  /* celular: o cabeçalho fixo não deixa o texto rolar por baixo dele */
+  @media (max-width:899px){.topo{background:color-mix(in srgb,var(--bg) 86%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}}
+
+  /* ===== Acesso: entrar, criar conta e recuperar senha ===== */
+  #abertura{place-items:safe center}
+  #fase-entrar.com-form .logo-entrada{width:min(230px,58vw)}
+  #fase-entrar.com-form{gap:12px}
+  .acesso{position:relative;width:min(430px,92vw);padding:24px 26px 20px;border-radius:26px;border:1px solid #26262b;background:rgba(15,15,18,.78);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);text-align:left;box-shadow:0 30px 80px -40px #000}
+  .acesso::before{content:"";position:absolute;inset:-1px;border-radius:inherit;padding:1.5px;pointer-events:none;
+    background:conic-gradient(from var(--ang),transparent 0 62%,var(--accent) 86%,#fff 100%);
+    -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);animation:gira 6s linear infinite}
+  .ac-abas{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:14px;background:#0a0a0c;border:1px solid #1f1f24;margin-bottom:18px}
+  .ac-abas button{padding:10px;border-radius:10px;color:#a1a1aa;font-weight:600;font-size:14px;transition:background-color .2s,color .2s}
+  .ac-abas button:hover{color:#fff}
+  .ac-abas button[aria-selected="true"]{background:var(--accent);color:#fff;box-shadow:0 8px 20px -10px var(--accent)}
+  .ac-painel{animation:surge .3s ease}
+  .ac-titulo{margin:0 0 4px;font-size:20px;font-weight:750;color:#fff}
+  .ac-sub{margin:0 0 14px;color:#a1a1aa;font-size:14px;line-height:1.45}
+  .ac-campo{display:block;margin-top:12px;font-size:13px;color:#a1a1aa}
+  .ac-caixa{position:relative;display:flex;align-items:center;margin-top:6px}
+  .ac-caixa>svg{position:absolute;left:13px;width:18px;height:18px;fill:none;stroke:#71717a;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+  .ac-caixa input{width:100%;padding:13px 44px 13px 42px;border-radius:13px;border:1px solid #2a2a30;background:#0a0a0c;color:#fff;font-size:15px;transition:border-color .15s,box-shadow .15s}
+  .ac-caixa input::placeholder{color:#52525b}
+  .ac-caixa input:focus{outline:0;border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 25%,transparent)}
+  .ac-caixa input.invalido{border-color:#f87171}
+  .ac-caixa input.codigo{font-family:ui-monospace,Menlo,Consolas,monospace;letter-spacing:.1em;text-transform:uppercase;font-size:14px}
+  .ac-olho{position:absolute;right:5px;width:36px;height:36px;display:grid;place-items:center;border-radius:10px;color:#71717a}
+  .ac-olho:hover,.ac-olho[aria-pressed="true"]{color:#fff}
+  .ac-olho svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .ac-forca{height:4px;border-radius:9px;background:#1f1f24;margin-top:8px;overflow:hidden}
+  .ac-forca i{display:block;height:100%;width:0;border-radius:9px;transition:width .25s,background-color .25s}
+  .ac-dica{margin-top:6px;font-size:12px;color:#71717a;min-height:16px}
+  .ac-lembrar{display:flex;align-items:center;gap:8px;margin-top:14px;font-size:13px;color:#a1a1aa;cursor:pointer}
+  .ac-lembrar input{accent-color:var(--accent);width:16px;height:16px;flex:none}
+  .ac-erro{min-height:20px;margin:10px 0 0;font-size:13px;color:#f87171;line-height:1.4}
+  .ac-erro.ok{color:#34d399}
+  .ac-botao{width:100%;margin-top:6px;padding:14px;border-radius:14px;background-image:linear-gradient(135deg,color-mix(in srgb,var(--accent) 100%,#fff 14%),var(--accent) 60%);background-color:var(--accent);color:#fff;font-weight:700;font-size:15px;box-shadow:0 12px 28px -12px var(--accent);transition:transform .15s,opacity .15s}
+  .ac-botao:hover{transform:translateY(-1px)}
+  .ac-botao:disabled{opacity:.45;cursor:not-allowed;transform:none}
+  .ac-links{display:flex;justify-content:space-between;gap:10px;margin-top:14px}
+  .ac-link{color:#a78bfa;text-decoration:underline;text-underline-offset:3px;font-size:13px}
+  .ac-link:hover{color:#fff}
+  .ac-rodape{margin:14px 0 0;font-size:11.5px;color:#71717a;line-height:1.45;text-align:center}
+  .ac-aviso{margin:0 0 12px;padding:10px 12px;border-radius:12px;font-size:13px;line-height:1.4;color:#ddd6fe;background:color-mix(in srgb,var(--accent) 14%,transparent);border:1px solid color-mix(in srgb,var(--accent) 35%,transparent)}
+  .ac-codigo{font:700 clamp(14px,5.2vw,22px) ui-monospace,Menlo,Consolas,monospace;letter-spacing:.1em;white-space:nowrap;text-align:center;padding:18px 8px;border-radius:14px;border:1px dashed color-mix(in srgb,var(--accent) 65%,#333);background:#0a0a0c;color:#fff;user-select:all;word-break:break-all}
+  .ac-acoes{display:flex;gap:8px;margin-top:10px}
+  .ac-acoes button{flex:1;padding:11px;border-radius:12px;border:1px solid #2a2a30;color:#e4e4e7;font-size:14px;background:#0a0a0c;transition:border-color .15s}
+  .ac-acoes button:hover{border-color:var(--accent)}
+  .ac-sair{margin-top:4px;color:#71717a;font-size:13px;text-decoration:underline;text-underline-offset:3px}
+  .ac-sair:hover{color:#fff}
+  .ac-perigo{margin-top:12px;padding:12px;border-radius:12px;font-size:13px;line-height:1.45;color:#d4d4d8;background:rgba(248,113,113,.08);border:1px solid rgba(248,113,113,.3)}
+  .ac-perigo button{margin-top:8px;color:#f87171;text-decoration:underline;text-underline-offset:3px}
+  #p-sessao{display:flex;flex-direction:column;align-items:center;gap:14px}
+  /* Perfil: cartão da conta */
+  .conta-topo{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
+  .conta-topo strong{display:block;font-size:16px}
+  .selo{flex:none;font-size:12px;font-weight:600;padding:4px 10px;border-radius:99px;background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+  .perigo{margin-top:14px;color:var(--bad);font-size:13px;text-decoration:underline;text-underline-offset:3px}
+  dialog .codigo-grande{font:700 clamp(14px,5vw,20px) ui-monospace,Menlo,Consolas,monospace;letter-spacing:.08em;white-space:nowrap;text-align:center;padding:16px 8px;border-radius:12px;border:1px dashed var(--accent);background:var(--bg);user-select:all;word-break:break-all}
+  @media (max-height:820px){#fase-entrar.com-form .logo-entrada{width:150px}#fase-entrar.com-form #entrar-ola{display:none}.ac-campo{margin-top:9px}.ac-caixa input{padding-top:11px;padding-bottom:11px}}
+  @media (prefers-reduced-motion:reduce){.acesso::before{animation:none !important}}
+</style>
+</head>
+<body>
+<div id="abertura">
+  <div class="aurora" aria-hidden="true"><b></b><b></b><b></b></div>
+  <div id="fase-video">
+    <video id="intro" playsinline preload="auto" src="/assets/intro.mp4"></video>
+    <div class="ab-botoes"><button id="som" hidden>🔊 Ativar som</button><button id="pular">Pular ›</button></div>
+  </div>
+  <div id="fase-entrar" hidden>
+    <div class="logo logo-entrada" role="img" aria-label="Ra.cash, gestão financeira"><i class="bicho"></i><i class="letreiro"></i></div>
+    <p id="entrar-ola"></p>
+    <div id="p-sessao" hidden>
+      <button id="entrar">
+        <span class="foto grande" id="entrar-foto"></span>
+        <strong id="entrar-nome"></strong>
+        <span class="ir">Entrar →</span>
+      </button>
+      <p class="dica-entrar">Pressione <kbd>Enter</kbd> para entrar</p>
+      <button type="button" class="ac-sair" id="trocar-conta">Não é você? Trocar de conta</button>
+    </div>
+    <section class="acesso" id="acesso" hidden aria-label="Acesso à sua conta">
+      <div class="ac-abas" id="ac-abas" role="tablist">
+        <button type="button" role="tab" data-p="entrar" aria-selected="true">Entrar</button>
+        <button type="button" role="tab" data-p="criar" aria-selected="false">Criar conta</button>
+      </div>
+
+      <form class="ac-painel" id="p-entrar" novalidate>
+        <h2 class="ac-titulo">Bem-vindo de volta</h2>
+        <p class="ac-sub">Entre para ver suas contas, metas e previsão.</p>
+      <label class="ac-campo">E-mail<span class="ac-caixa"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3.5 7l8.5 6 8.5-6"/></svg><input name="email" type="email" placeholder="voce@email.com" autocomplete="username" maxlength="120" inputmode="email" /></span></label>
+      <label class="ac-campo">Senha<span class="ac-caixa"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="10" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><input name="senha" type="password" placeholder="Sua senha" autocomplete="current-password" maxlength="120" /><button type="button" class="ac-olho" data-olho aria-label="Mostrar senha" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></span></label>
+      <label class="ac-lembrar"><input type="checkbox" name="lembrar" checked /> Manter conectado neste aparelho</label>
+        <p class="ac-erro" role="alert"></p>
+        <button class="ac-botao">Entrar →</button>
+        <div class="ac-links"><button type="button" class="ac-link" data-p="esqueci">Esqueci minha senha</button><button type="button" class="ac-link" data-p="criar">Criar conta</button></div>
+      </form>
+
+      <form class="ac-painel" id="p-criar" novalidate hidden>
+        <h2 class="ac-titulo">Crie sua conta</h2>
+        <p class="ac-sub">Leva menos de um minuto.</p>
+        <p class="ac-aviso" id="ac-legado" hidden>Se já houver dados de uma conta local com este e-mail, eles serão migrados após confirmar seu e-mail.</p>
+      <label class="ac-campo">Seu nome<span class="ac-caixa"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg><input name="nome" type="text" placeholder="Como posso te chamar?" autocomplete="name" maxlength="120" /></span></label>
+      <label class="ac-campo">E-mail<span class="ac-caixa"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3.5 7l8.5 6 8.5-6"/></svg><input name="email" type="email" placeholder="voce@email.com" autocomplete="username" maxlength="120" inputmode="email" /></span></label>
+      <label class="ac-campo">Senha<span class="ac-caixa"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="10" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><input name="senha" type="password" placeholder="Crie uma senha" autocomplete="new-password" maxlength="120" /><button type="button" class="ac-olho" data-olho aria-label="Mostrar senha" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></span></label>
+      <div class="ac-forca" aria-hidden="true"><i></i></div><div class="ac-dica" data-dica>Mínimo de 8 caracteres, com letras e números.</div>
+      <label class="ac-campo">Confirmar senha<span class="ac-caixa"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="10" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><input name="senha2" type="password" placeholder="Repita a senha" autocomplete="new-password" maxlength="120" /><button type="button" class="ac-olho" data-olho aria-label="Mostrar senha" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></span></label>
+      <label class="ac-lembrar"><input type="checkbox" name="lembrar" checked /> Manter conectado neste aparelho</label>
+        <p class="ac-erro" role="alert"></p>
+        <button class="ac-botao">Criar minha conta</button>
+        <p class="ac-rodape">Sua conta e seus dados ficam protegidos e disponíveis nos seus aparelhos.</p>
+      </form>
+
+      <form class="ac-painel" id="p-esqueci" novalidate hidden>
+        <h2 class="ac-titulo">Recuperar acesso</h2>
+        <p class="ac-sub">Enviaremos um link para o e-mail cadastrado para você criar uma nova senha.</p>
+        <label class="ac-campo">E-mail<span class="ac-caixa"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3.5 7l8.5 6 8.5-6"/></svg><input name="email" type="email" placeholder="voce@email.com" autocomplete="username" maxlength="120" inputmode="email" /></span></label>
+        <p class="ac-erro" role="alert"></p>
+        <button class="ac-botao">Enviar link de recuperação</button>
+        <div class="ac-links"><button type="button" class="ac-link" data-p="entrar">‹ Voltar ao login</button></div>
+      </form>
+
+      <form class="ac-painel" id="p-codigo" novalidate hidden>
+        <h2 class="ac-titulo">Confirme seu e-mail</h2>
+        <p class="ac-sub">Digite o código de seis dígitos que enviamos para concluir a criação da conta.</p>
+        <label class="ac-campo">Código de confirmação<span class="ac-caixa"><input name="token" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" /></span></label>
+        <p class="ac-erro" role="alert"></p>
+        <button class="ac-botao">Confirmar e continuar</button>
+      </form>
+
+      <form class="ac-painel" id="p-nova-senha" novalidate hidden>
+        <h2 class="ac-titulo">Criar nova senha</h2>
+        <p class="ac-sub">Escolha uma senha com pelo menos oito caracteres.</p>
+        <label class="ac-campo">Nova senha<span class="ac-caixa"><input name="senha" type="password" autocomplete="new-password" maxlength="120" /></span></label>
+        <label class="ac-campo">Confirmar nova senha<span class="ac-caixa"><input name="senha2" type="password" autocomplete="new-password" maxlength="120" /></span></label>
+        <p class="ac-erro" role="alert"></p>
+        <button class="ac-botao">Salvar nova senha</button>
+      </form>
+    </section>
+    </div>
+</div>
+
+<header id="barra-fixa">
+  <div class="logo logo-barra" role="img" aria-label="Ra.cash, gestão financeira"><i class="bicho"></i><i class="letreiro"></i></div>
+  <div class="menu-topo">
+    <button data-ir="inicio" title="Início"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Início</span></button>
+    <button data-ir="contas" title="Contas"><svg viewBox="0 0 24 24"><path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg><span>Contas</span></button>
+    <button data-ir="receitas" title="Receitas"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="3"/><path d="M7 12h.01M17 12h.01"/></svg><span>Receitas</span></button>
+    <button data-ir="metas" title="Metas"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg><span>Metas</span></button>
+    <button data-ir="parcelas" title="Parcelas"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/></svg><span>Parcelas</span></button>
+    <button data-ir="perfil" title="Perfil"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg><span>Perfil</span></button>
+  </div>
+  <div class="lado" id="lado-barra"><button class="btn primary" id="novo-topo" title="Atalho: tecla N">+ <span class="fab-txt">Nova conta</span></button></div>
+</header>
+<button id="borda" aria-label="Abrir menu lateral" aria-expanded="false"><i>›</i></button>
+
+<aside id="painel" aria-label="Painel rápido">
+  <div class="p-topo">
+    <div class="logo logo-painel" role="img" aria-label="Ra.cash, gestão financeira"><i class="bicho"></i><i class="letreiro"></i></div>
+    <button class="olho" id="olho"></button>
+  </div>
+  <div id="p-meta"></div>
+  <div class="p-acoes">
+    <button class="btn primary" data-rapido="conta">+ Nova conta</button>
+    <button class="btn" data-rapido="recebi">+ Já recebi</button>
+    <button class="btn" data-rapido="vou">+ Vou receber</button>
+  </div>
+  <h2>Próximas contas</h2>
+  <div id="p-contas"></div>
+  <h2 id="p-mes"></h2>
+  <div id="p-cal"></div>
+</aside>
+
+<div class="wrap">
+  <div class="logo logo-topo" role="img" aria-label="Ra.cash, gestão financeira"><i class="bicho"></i><i class="letreiro"></i></div>
+  <header class="topo">
+    <button class="foto" id="mini-foto" data-ir="perfil" aria-label="Abrir perfil"></button>
+    <div class="ola"><strong class="saudacao"></strong><div class="sub agora"></div></div>
+    <button id="salvar"></button>
+  </header>
+
+  <div class="cabecalho">
+  <h1 id="titulo-tela"></h1>
+  <div class="mes" id="barra-mes">
+    <button id="mes-ant" aria-label="Mês anterior">‹</button>
+    <strong id="mes-nome"></strong>
+    <button id="mes-prox" aria-label="Próximo mês">›</button>
+  </div>
+  </div>
+
+  <div class="card centro" id="vazio-mes" hidden>
+    <p class="sub">Quer trazer as contas avulsas para este mês? As fixas e parceladas já vêm sozinhas.</p>
+    <button class="btn primary" id="copiar"></button>
+  </div>
+
+  <main id="tela-inicio">
+    <div id="avisos"></div>
+    <section class="hero" id="hero" aria-live="polite">
+      <div class="hero-cara" id="hero-cara"></div>
+      <div class="hero-txt"><p class="hero-sup">Em foco agora</p><p class="hero-titulo" id="hero-titulo"></p><div class="sub" id="hero-sub"></div></div>
+      <div class="hero-acoes">
+        <button class="btn primary" data-h="conta">+ Nova conta</button>
+        <button class="btn" data-h="recebi">+ Já recebi</button>
+      </div>
+    </section>
+    <div class="resumo">
+    <div class="card">
+      <svg id="anel" viewBox="0 0 36 36" aria-hidden="true"><circle class="fundo" cx="18" cy="18" r="15.9"/><circle class="valor" id="anel-v" cx="18" cy="18" r="15.9" pathLength="100"/></svg><span id="anel-pct" aria-hidden="true"></span>
+      <p class="rotulo">Falta pagar</p>
+      <div id="k-falta"></div>
+      <div class="barra"><div id="barra"></div></div>
+      <div class="sub" id="progresso"></div>
+    </div>
+    <div class="faixa">
+      <div><p class="rotulo"><i class="kic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12l4 4 10-10"/></svg></i>Já pago</p><strong id="k-pago"></strong></div>
+      <div><p class="rotulo"><i class="kic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 4v12m0 0l-5-5m5 5l5-5M5 20h14"/></svg></i>Receitas</p><strong id="k-receitas"></strong><div class="sub" id="k-areceber"></div></div>
+      <div><p class="rotulo"><i class="kic" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M16 12.5h2"/></svg></i>Em caixa agora</p><strong id="k-caixa"></strong></div>
+      <div><p class="rotulo"><i class="kic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 17l6-6 4 4 6-8"/></svg></i>Sobra no mês</p><strong id="k-saldo"></strong></div>
+    </div>
+    </div>
+    <div class="sub centro" id="comparacao"></div>
+    <div class="colunas">
+    <section>
+    <h2>Prioridade</h2>
+    <div class="sub" id="fila-info" style="margin-bottom:8px"></div>
+    <ul class="lista" id="fila"></ul>
+    </section>
+    <section>
+    <h2>Para onde vai o dinheiro</h2>
+    <div class="card" id="categorias"></div>
+    </section>
+    </div>
+    <div class="grupo"><h2>Próximos 6 meses</h2><button class="btn primary" id="abrir-posso">🤔 Posso comprar?</button></div>
+    <div class="card" id="previsao"></div>
+  </main>
+
+  <main id="tela-contas" hidden>
+    <div class="barra-contas">
+    <div class="chips" id="filtros"></div>
+    <input class="campo" id="busca" type="search" placeholder="Buscar por nome..." aria-label="Buscar" style="margin:0 0 10px" />
+    </div>
+    <ul class="lista" id="lista"></ul>
+    <div class="rodape-contas">
+    <div class="total"><span>Total</span><span id="total"></span></div>
+    <button class="btn cheio" id="csv">Exportar CSV</button>
+    </div>
+  </main>
+
+  <main id="tela-receitas" hidden>
+    <div class="receitas-grid">
+      <div class="card centro" id="meta-card"></div>
+      <section>
+        <div class="dois" id="novas-receitas">
+          <button class="btn" data-situacao="pendente">+ Vou receber</button>
+          <button class="btn primary" data-situacao="pago">+ Já recebi</button>
+        </div>
+        <div id="lista-rec"></div>
+        <div class="total"><span>Total do mês</span><span id="total-rec"></span></div>
+        <button class="btn" id="csv-rec">Exportar CSV</button>
+      </section>
+    </div>
+  </main>
+
+  <main id="tela-metas" hidden>
+    <div class="mes">
+      <button id="ano-ant" aria-label="Ano anterior">‹</button>
+      <strong id="ano"></strong>
+      <button id="ano-prox" aria-label="Próximo ano">›</button>
+    </div>
+    <div class="faixa anual" id="anual"></div>
+    <div class="card">
+      <div class="linha"><strong>Desempenho do ano</strong>
+        <div class="legenda"><span><i class="in"></i>Entrou</span><span><i class="out"></i>Saiu</span><span><i class="alvo"></i>Meta</span></div></div>
+      <div class="grafico" id="grafico"></div>
+      <div class="sub" id="escala"></div>
+    </div>
+    <h2>Histórico mês a mês</h2>
+    <div id="historico"></div>
+  </main>
+
+  <main id="tela-parcelas" hidden><div id="planos"></div></main>
+
+  <main id="tela-perfil" hidden>
+    <div class="perfil-grid">
+    <div>
+      <div class="cartao">
+        <div class="linha"><strong>Ra<i>.</i>cash</strong><span id="cartao-nivel"></span></div>
+        <div class="foto grande" id="avatar"></div>
+        <h3 id="cartao-nome"></h3>
+        <div class="linha"><span id="cartao-desde"></span><span id="cartao-prox"></span></div>
+      </div>
+      <div class="card centro">
+        <h3 class="saudacao"></h3>
+        <div class="relogio" id="relogio"></div>
+        <div class="sub" id="data-hoje"></div>
+        <form id="form-perfil">
+          <input class="campo" name="nome" maxlength="40" placeholder="Como posso te chamar?" aria-label="Seu nome" />
+          <button class="btn primary cheio" style="margin-top:8px">Guardar nome</button>
+        </form>
+      </div>
+    </div>
+    <div>
+      <div class="card seq" id="sequencia"></div>
+      <h2 id="conquistas-titulo"></h2>
+      <div class="medalhas" id="conquistas"></div>
+      <div class="grupo"><h2>Cofrinhos</h2><button class="btn" id="novo-cofre">+ Novo cofrinho</button></div>
+      <div class="cofres" id="cofres"></div>
+      <div class="sub">Os cofrinhos são um acompanhamento à parte: não mudam o "Em caixa agora".</div>
+      <h2>Conta</h2>
+      <div class="card" id="conta-card">
+        <div class="conta-topo"><div><strong id="conta-nome"></strong><div class="sub" id="conta-email"></div></div><span class="selo">🔒 Conectado</span></div>
+        <div class="sub" id="conta-info"></div>
+        <div class="acoes" style="justify-content:flex-start">
+          <button class="btn" id="conta-senha">Alterar senha</button>
+          <button class="btn" id="conta-sair">Sair</button>
+        </div>
+        <button class="perigo" id="conta-excluir">Excluir minha conta</button>
+      </div>
+      <h2>Personalização</h2>
+      <div class="card">
+        <p class="rotulo">Sua imagem</p>
+        <div class="avatares" id="avatares"></div>
+        <div class="acoes" style="justify-content:flex-start">
+          <button class="btn" id="escolher-foto">Enviar foto</button>
+          <button class="btn" id="remover-foto" hidden>Remover</button>
+          <input type="file" id="arquivo-foto" accept="image/*" hidden />
+        </div>
+        <p class="rotulo" style="margin-top:16px">Cor de destaque</p>
+        <div class="cores" id="cores"></div>
+        <p class="rotulo" style="margin:16px 0 6px">Aparência</p>
+        <div class="seg" id="temas"><button data-tema="escuro">Escuro</button><button data-tema="claro">Claro</button></div>
+      </div>
+      <h2>Ajuda</h2>
+      <div class="card">
+        <div class="sub">Quer rever como tudo funciona?</div>
+        <div class="acoes" style="justify-content:flex-start"><button class="btn" id="ver-tutorial">Ver tutorial</button></div>
+      </div>
+      <h2>Seus dados</h2>
+      <div class="card">
+        <div class="sub" id="info-dados"></div>
+        <div class="acoes" style="justify-content:flex-start">
+          <button class="btn" id="backup">Salvar backup</button>
+          <button class="btn" id="restaurar">Restaurar backup</button>
+          <input type="file" id="arquivo" accept=".json" hidden />
+        </div>
+      </div>
+    </div>
+    </div>
+  </main>
+  <footer class="assinatura">Ra.Cash - Gestão Financeira (Desenvolvido por Thomas Sousa)</footer>
+</div>
+
+<button id="fab" aria-label="Nova conta" title="Atalho: tecla N">+<span class="fab-txt">Nova conta</span></button>
+
+<nav>
+  <div class="logo marca-app" role="img" aria-label="Ra.cash, gestão financeira"><i class="bicho"></i><i class="letreiro"></i></div>
+  <button data-ir="inicio"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Início</button>
+  <button data-ir="contas"><svg viewBox="0 0 24 24"><path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>Contas</button>
+  <button data-ir="receitas"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="3"/><path d="M7 12h.01M17 12h.01"/></svg>Receitas</button>
+  <button data-ir="metas"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>Metas</button>
+  <button data-ir="parcelas"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/></svg>Parcelas</button>
+  <button data-ir="perfil"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>Perfil</button>
+</nav>
+
+<dialog id="novo" aria-label="Nova conta">
+  <form id="novo-form" novalidate>
+    <h3 id="novo-titulo"></h3>
+    <div class="seg" id="novo-tipo">
+      <label><input type="radio" name="tipo" value="despesas" checked /><span>Despesa</span></label>
+      <label><input type="radio" name="tipo" value="receitas" /><span>Receita</span></label>
+    </div>
+    <label>Valor<input class="campo valor-grande" name="valor" inputmode="decimal" placeholder="0,00" autocomplete="off" /></label>
+    <label>Nome<input class="campo" name="nome" placeholder="Ex.: Internet" autocomplete="off" /></label>
+    <label id="novo-data"><span id="novo-data-txt">Data</span><input class="campo" name="venc" type="date" /></label>
+    <div id="novo-situacao">
+      <label>Situação</label>
+      <div class="seg">
+        <label><input type="radio" name="situacao" value="pendente" /><span>Vou receber</span></label>
+        <label><input type="radio" name="situacao" value="pago" checked /><span>Já recebi</span></label>
+      </div>
+    </div>
+    <div id="rec-receita">
+      <label>Repetição</label>
+      <div class="seg">
+        <label><input type="radio" name="recR" value="" checked /><span>Só este mês</span></label>
+        <label><input type="radio" name="recR" value="fixa" /><span>Todo mês (ex.: salário)</span></label>
+      </div>
+    </div>
+    <div id="so-despesa">
+      <label>Categoria<select class="campo" name="cat"></select></label>
+      <label>Repetição</label>
+      <div class="seg">
+        <label><input type="radio" name="rec" value="" checked /><span>Só este mês</span></label>
+        <label><input type="radio" name="rec" value="fixa" /><span>Todo mês</span></label>
+        <label><input type="radio" name="rec" value="parcela" /><span>Parcelada</span></label>
+      </div>
+    </div>
+    <div class="sub negativo" id="novo-erro" role="alert"></div>
+    <div class="botoes">
+      <button class="btn" type="button" data-fechar>Cancelar</button>
+      <button class="btn primary">Adicionar</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="editar" aria-label="Editar conta">
+  <form id="editar-form" novalidate>
+    <h3>Editar</h3>
+    <label>Nome<input class="campo" name="nome" /></label>
+    <label>Valor<input class="campo valor-grande" name="valor" inputmode="decimal" /></label>
+    <label>Data<input class="campo" name="venc" type="date" /></label>
+    <label class="check" id="ed-fixa"><input type="checkbox" name="fixa" />Repetir todo mês (fixa)</label>
+    <div id="ed-despesa">
+      <label>Categoria<select class="campo" name="cat"></select></label>
+      <div class="sub" id="ed-parcela" style="margin-top:12px"></div>
+      <button class="btn cheio" type="button" id="ed-parcelar" style="margin-top:12px">Parcelar esta conta</button>
+    </div>
+    <div class="sub negativo" id="ed-erro" role="alert"></div>
+    <div class="botoes">
+      <button class="btn perigo" type="button" id="ed-excluir">Excluir</button>
+      <button class="btn" type="button" data-fechar>Cancelar</button>
+      <button class="btn primary">Pronto</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="cofre-dlg" aria-labelledby="cofre-titulo">
+  <form id="cofre-form" novalidate>
+    <h3 id="cofre-titulo"></h3>
+    <label id="cofre-nome">Nome do objetivo<input class="campo" name="nome" maxlength="40" placeholder="Ex.: Viagem" autocomplete="off" /></label>
+    <label><span id="cofre-valor-txt"></span><input class="campo valor-grande" name="valor" inputmode="decimal" placeholder="0,00" autocomplete="off" /></label>
+    <div class="sub negativo" id="cofre-erro" role="alert"></div>
+    <div class="botoes"><button class="btn" type="button" data-fechar>Cancelar</button><button class="btn primary">Confirmar</button></div>
+  </form>
+</dialog>
+
+<dialog id="senha-dlg" aria-labelledby="senha-titulo">
+  <form id="senha-form" novalidate>
+    <h3 id="senha-titulo">Alterar senha</h3>
+    <label>Senha atual<input class="campo" name="atual" type="password" autocomplete="current-password" maxlength="100" /></label>
+    <label>Nova senha<input class="campo" name="nova" type="password" autocomplete="new-password" maxlength="100" /></label>
+    <label>Confirmar nova senha<input class="campo" name="nova2" type="password" autocomplete="new-password" maxlength="100" /></label>
+    <div class="sub">Mínimo de 8 caracteres, com letras e números.</div>
+    <div class="sub negativo" id="senha-erro" role="alert"></div>
+    <div class="botoes"><button class="btn" type="button" data-fechar>Cancelar</button><button class="btn primary">Salvar senha</button></div>
+  </form>
+</dialog>
+
+<dialog id="confirmar-dlg" aria-labelledby="confirmar-titulo">
+  <form id="confirmar-form" novalidate>
+    <h3 id="confirmar-titulo"></h3>
+    <div class="sub" id="confirmar-texto"></div>
+    <label>Sua senha<input class="campo" name="senha" type="password" autocomplete="current-password" maxlength="100" /></label>
+    <div class="sub negativo" id="confirmar-erro" role="alert"></div>
+    <div class="botoes"><button class="btn" type="button" data-fechar>Cancelar</button><button class="btn primary" id="confirmar-ok">Confirmar</button></div>
+  </form>
+</dialog>
+
+<dialog id="codigo-dlg" aria-labelledby="codigo-titulo">
+  <div id="codigo-corpo">
+    <h3 id="codigo-titulo">Seu novo código de recuperação</h3>
+    <div class="sub">Guarde em um lugar seguro. Ele substitui o anterior e é a única forma de recuperar a senha.</div>
+    <div class="codigo-grande" data-codigo style="margin-top:12px"></div>
+    <div class="acoes" style="justify-content:flex-start;margin-top:10px"><button class="btn" type="button" data-copiar>Copiar</button><button class="btn" type="button" data-baixar>Baixar .txt</button></div>
+    <label style="display:flex;gap:8px;align-items:center;margin-top:14px"><input type="checkbox" data-guardei style="accent-color:var(--accent)" /> Guardei meu código em um lugar seguro</label>
+    <div class="sub" data-aviso aria-live="polite"></div>
+    <div class="botoes"><button class="btn primary" type="button" data-seguir disabled>Concluir</button></div>
+  </div>
+</dialog>
+
+<dialog id="posso-dlg" aria-labelledby="posso-titulo">
+  <form id="posso-form" novalidate>
+    <h3 id="posso-titulo">Posso comprar?</h3>
+    <label>Quanto custa?<input class="campo valor-grande" name="valor" inputmode="decimal" placeholder="0,00" autocomplete="off" /></label>
+    <label>Em quantas vezes?<input class="campo" name="parcelas" type="number" min="1" max="60" value="1" /></label>
+    <div id="posso-resultado" aria-live="polite"></div>
+    <div class="botoes"><button class="btn" type="button" data-fechar>Fechar</button></div>
+  </form>
+</dialog>
+
+<dialog id="resumo-dlg" aria-label="Resumo do mês">
+  <div id="resumo-corpo"></div>
+  <div class="botoes"><button class="btn primary" type="button" data-fechar>Fechar</button></div>
+</dialog>
+
+<dialog id="meta-dlg" aria-labelledby="meta-titulo">
+  <form id="meta-form" novalidate>
+    <h3 id="meta-titulo">Meta de recebimentos</h3>
+    <div class="sub" id="meta-info"></div>
+    <label>Quanto quer receber no mês?<input class="campo valor-grande" name="meta" inputmode="decimal" placeholder="2.000,00" autocomplete="off" /></label>
+    <div class="sub negativo" id="meta-erro" role="alert"></div>
+    <div class="botoes">
+      <button class="btn" type="button" data-fechar>Cancelar</button>
+      <button class="btn primary">Guardar meta</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlg" aria-labelledby="dlg-titulo">
+  <form method="dialog" id="dlg-form">
+    <h3 id="dlg-titulo">Parcelamento</h3>
+    <div class="sub" id="dlg-info"></div>
+    <label>Que dia do mês você paga?<input class="campo" name="dia" type="number" min="1" max="31" required /></label>
+    <label>São quantas parcelas no total?<input class="campo" name="total" type="number" min="1" max="600" required /></label>
+    <label>Quantas você já pagou?<input class="campo" name="pagas" type="number" min="0" max="599" required /></label>
+    <label>Quando é o próximo pagamento?<select class="campo" name="quando"></select></label>
+    <div class="botoes">
+      <button class="btn" type="button" data-fechar>Cancelar</button>
+      <button class="btn primary">Salvar parcelas</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="tutorial" aria-labelledby="tut-titulo">
+  <div id="tut-foco"></div>
+  <div id="tut-cartao">
+    <div class="sub" id="tut-passo"></div>
+    <h3 id="tut-titulo"></h3>
+    <div id="tut-texto" aria-live="polite"></div>
+    <div id="tut-progresso"><i></i></div>
+    <div class="tut-botoes">
+      <button type="button" id="tut-pular">Pular tutorial</button>
+      <button type="button" class="btn" id="tut-voltar">Voltar</button>
+      <button type="button" class="btn primary" id="tut-avancar">Próximo</button>
+    </div>
+  </div>
+</dialog>
+
+<div class="aviso" id="aviso" role="status" hidden><span id="aviso-txt"></span><button id="desfazer">Desfazer</button></div>
+
+<script type="application/json" id="dados-salvos">null</script>
+<script type="module" src="/app.js"></script>
+</body>
+</html>
