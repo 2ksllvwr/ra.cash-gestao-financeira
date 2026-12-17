@@ -6,8 +6,8 @@
 <title>Ra.cash · Gestão Financeira</title>
 <link rel="icon" type="image/png" href="/assets/favicon.png" />
 <style>
-  :root{--bg:#0a0a0b;--card:#141416;--line:#242428;--text:#f4f4f5;--muted:#909099;--accent:#8b5cf6;--ok:#34d399;--warn:#fbbf24;--bad:#f87171;color-scheme:dark}
-  :root[data-tema="claro"]{--bg:#f6f6f7;--card:#ffffff;--line:#e4e4e8;--text:#18181b;--muted:#66666f;--accent:#7c3aed;--ok:#047857;--warn:#a16207;--bad:#dc2626;color-scheme:light}
+  :root{--bg:#0a0a0b;--card:#141416;--line:#242428;--text:#f4f4f5;--muted:#909099;--accent:#8b5cf6;--accent-rgb:139,92,246;--ok:#34d399;--warn:#fbbf24;--bad:#f87171;color-scheme:dark}
+  :root[data-tema="claro"]{--bg:#f6f6f7;--card:#ffffff;--line:#e4e4e8;--text:#18181b;--muted:#66666f;--accent:#7c3aed;--accent-rgb:124,58,237;--ok:#047857;--warn:#a16207;--bad:#dc2626;color-scheme:light}
   *{box-sizing:border-box}
   [hidden]{display:none !important}
   html,body{margin:0;background:var(--bg);color:var(--text);font:500 15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Inter,Arial}
@@ -229,7 +229,8 @@
   body.oculto :is(.v,#k-falta,#progresso,.faixa strong,#k-areceber,#comparacao,#fila-info,.abre b,#total,#total-rec,.grupo b,
     #categorias .cat p span:last-child,#meta-card .linha,#meta-card>.sub,#anual strong,.mes-hist b,.mes-hist .sub,#escala,#planos .sub,#aviso-txt){filter:blur(7px);user-select:none}
   /* ===== Acabamento visual ===== */
-  body{background-image:radial-gradient(900px 420px at 85% -8%,color-mix(in srgb,var(--accent) 16%,transparent),transparent 70%),radial-gradient(700px 420px at -5% 105%,color-mix(in srgb,var(--accent) 9%,transparent),transparent 70%);background-attachment:fixed}
+  :root{--bg-gradient:radial-gradient(900px 420px at 85% -8%,rgba(var(--accent-rgb),.16),transparent 70%),radial-gradient(700px 420px at -5% 105%,rgba(var(--accent-rgb),.09),transparent 70%)}
+  body{background-image:var(--bg-gradient);background-attachment:fixed}
   .topo{background:transparent}
   .card,.faixa,.item{box-shadow:0 10px 30px -22px rgba(0,0,0,.8)}
   .resumo .card{background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 24%,var(--card)),var(--card) 68%);border-color:color-mix(in srgb,var(--accent) 45%,var(--line));position:relative;overflow:hidden}
@@ -436,7 +437,9 @@
   @media (prefers-reduced-motion:reduce){.aurora b,.aurora i,#entrar::before,.hero-cara{animation:none !important}}
   /* No celular, o cabeçalho só fica sólido depois que a página rola. */
   @media (max-width:899px){
-    .topo{transition:background-color .2s}
+    body{background-image:none;position:relative;isolation:isolate}
+    body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background-image:var(--bg-gradient)}
+    .topo{width:calc(100% + 32px);margin:0 -16px;padding:12px 16px;transition:background-color .2s}
     body.rolou .topo{background:var(--bg)}
   }
 
