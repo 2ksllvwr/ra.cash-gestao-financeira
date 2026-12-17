@@ -161,7 +161,7 @@ vite.config.js       Configuração Vite e API local
 
 - Não publique `.env` nem inclua credenciais em commits.
 - `.env.example` contém apenas nomes e valores ilustrativos.
-- A API valida sessão, origem das operações de escrita e formato dos dados.
+- A API valida sessão, exige uma origem same-origin verificável nas operações de escrita e valida a estrutura, os limites e os valores dos dados financeiros.
 - A migração configura RLS para que cada conta consulte e altere somente seus próprios dados; confirme que ela foi aplicada no projeto Supabase de produção.
 - Antes de um deploy público, configure o provedor de autenticação e valide os redirecionamentos de e-mail.
 - Não use chaves `service_role` ou `sb_secret_*`; o backend usa a chave pública com a sessão autenticada.

@@ -1,10 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { authSession, authSignup, authVerify, health, userData } from '../server/api.js';
+import { authSession, authSignup, authVerify, health, userData, validFinancialData } from '../server/api.js';
 
 function createRequest(method, { headers = {}, body } = {}) {
   return { method, headers, body };
 }
+
+const sameOriginHeaders = {
+  origin: 'http://racash.example',
+  host: 'racash.example',
+  'x-forwarded-proto': 'http',
+};
 
 function createResponse() {
   return {
@@ -55,6 +61,7 @@ test('financial data endpoint rejects requests without an authenticated session'
 
 test('signup rejects invalid credentials before contacting the auth provider', async () => {
   const response = await invoke(authSignup, createRequest('POST', {
+    headers: sameOriginHeaders,
     body: { name: 'Teste', email: 'email-invalido', password: 'senha-segura' },
   }));
 
@@ -75,12 +82,14 @@ test('email verification accepts eight-digit codes and rejects six-digit codes',
   for (const key of configKeys) delete process.env[key];
   try {
     const shortCode = await invoke(authVerify, createRequest('POST', {
+      headers: sameOriginHeaders,
       body: { email: 'teste@example.com', token: '123456' },
     }));
     assert.equal(shortCode.status, 400);
     assert.equal(shortCode.body.message, 'Digite o código de oito dígitos enviado por e-mail.');
 
     const eightDigitCode = await invoke(authVerify, createRequest('POST', {
+      headers: sameOriginHeaders,
       body: { email: 'teste@example.com', token: '12345678' },
     }));
     assert.equal(eightDigitCode.status, 503);
@@ -101,6 +110,70 @@ test('state-changing requests reject a mismatched origin', async () => {
 
   assert.equal(response.status, 403);
   assert.equal(response.body.message, 'A solicitação não foi aceita. Atualize a página e tente novamente.');
+});
+
+test('state-changing requests reject a missing origin and fetch-site context', async () => {
+  const response = await invoke(authSignup, createRequest('POST', {
+    headers: { host: 'racash.example' },
+    body: { name: 'Teste', email: 'email-invalido', password: 'senha-segura' },
+  }));
+
+  assert.equal(response.status, 403);
+  assert.equal(response.body.message, 'A solicitação não foi aceita. Atualize a página e tente novamente.');
+});
+
+test('same-origin fetch metadata is accepted when Origin is absent', async () => {
+  const response = await invoke(authSignup, createRequest('POST', {
+    headers: { host: 'racash.example', 'x-forwarded-proto': 'http', 'sec-fetch-site': 'same-origin' },
+    body: { name: 'Teste', email: 'email-invalido', password: 'senha-segura' },
+  }));
+
+  assert.equal(response.status, 400);
+  assert.equal(response.body.message, 'Digite um e-mail válido.');
+});
+
+test('financial data validation accepts the application data shape', () => {
+  assert.equal(validFinancialData({
+    meses: {
+      '2026-12': {
+        receitas: [{ id: 'abc1234', nome: 'Salário', valor: 2500, venc: '2026-12-05', status: 'pago' }],
+        despesas: [{ id: 'xyz9876', nome: 'Aluguel', valor: 1200, venc: '2026-12-10', status: 'pendente', cat: 'Casa' }],
+      },
+    },
+    recorrentes: [{
+      id: 'rec1234', nome: 'Aluguel', valor: 1200, dia: 10, inicio: '2026-12',
+      tipo: 'despesas', total: 0, primeira: 1, pulados: [], cat: 'Casa',
+    }],
+    cofres: [{ id: 'cof1234', nome: 'Viagem', alvo: 1000, guardado: 50 }],
+    metas: { '2026-12': 3000 },
+    perfil: { nome: 'Teste', tema: 'escuro', cor: '#8b5cf6', avatar: 2 },
+    atualizado: 1797530400000,
+  }), true);
+});
+
+test('financial data validation rejects invalid nested records and dates', () => {
+  const base = { meses: { '2026-12': { receitas: [], despesas: [] } } };
+
+  assert.equal(validFinancialData({
+    ...base,
+    meses: { '2026-13': { receitas: [], despesas: [] } },
+  }), false);
+  assert.equal(validFinancialData({
+    ...base,
+    meses: { '2026-12': { receitas: [{ nome: 'Item', valor: 1, venc: '2026-02-30' }], despesas: [] } },
+  }), false);
+  assert.equal(validFinancialData({
+    ...base,
+    recorrentes: [{ id: 'rec1234', nome: 'Fixa', valor: 10, inicio: '2026-12', primeira: 1, pulados: {} }],
+  }), false);
+  assert.equal(validFinancialData({
+    ...base,
+    cofres: [{ id: 'cof1234', nome: 'Meta', alvo: 100, guardado: -1 }],
+  }), false);
+  assert.equal(validFinancialData({
+    ...base,
+    perfil: { avatar: 8 },
+  }), false);
 });
 
 test('unsupported methods return an explicit Allow header', async () => {

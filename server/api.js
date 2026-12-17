@@ -92,10 +92,12 @@ function clearSessionCookies(req, res) {
 
 function checkOrigin(req) {
   const origin = req.headers.origin;
-  if (!origin) return;
   const host = req.headers['x-forwarded-host'] || req.headers.host;
   const protocol = String(req.headers['x-forwarded-proto'] || (process.env.NODE_ENV === 'production' ? 'https' : 'http')).split(',')[0];
-  if (!host || origin !== `${protocol}://${host}`) throw new ApiError(403, 'A solicitação não foi aceita. Atualize a página e tente novamente.');
+  const sameOriginFetch = req.headers['sec-fetch-site'] === 'same-origin';
+  if (!host || (origin ? origin !== `${protocol}://${host}` : !sameOriginFetch)) {
+    throw new ApiError(403, 'A solicitação não foi aceita. Atualize a página e tente novamente.');
+  }
 }
 
 async function readJson(req) {
@@ -179,20 +181,72 @@ async function requireUser(req, res) {
   return session;
 }
 
-function validFinancialData(data) {
+const validMonth = value => typeof value === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(value);
+const validDate = value => {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(`${value}T00:00:00.000Z`);
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
+};
+const validMoney = value => Number.isFinite(value) && value >= 0 &&
+  value <= 1_000_000_000 && Number.isSafeInteger(Math.round(value * 100));
+const validId = value => typeof value === 'string' && /^[\w-]{1,40}$/.test(value);
+
+export function validFinancialData(data) {
   if (!data || typeof data !== 'object' || Array.isArray(data) || !data.meses || typeof data.meses !== 'object' || Array.isArray(data.meses)) return false;
   const months = Object.entries(data.meses);
   if (months.length > 240) return false;
+  let itemCount = 0;
   for (const [key, month] of months) {
-    if (!/^\d{4}-\d{2}$/.test(key) || !month || typeof month !== 'object' ||
-      !Array.isArray(month.receitas) || !Array.isArray(month.despesas)) return false;
+    if (!validMonth(key) || !month || typeof month !== 'object' || Array.isArray(month) ||
+      !Array.isArray(month.receitas) || !Array.isArray(month.despesas) ||
+      month.receitas.length > 2000 || month.despesas.length > 2000) return false;
+    itemCount += month.receitas.length + month.despesas.length;
+    if (itemCount > 20000) return false;
     for (const item of [...month.receitas, ...month.despesas]) {
-      if (!item || typeof item !== 'object' || typeof item.nome !== 'string' || item.nome.length > 200 ||
-        !Number.isFinite(item.valor) || (item.id !== undefined && (typeof item.id !== 'string' || item.id.length > 40))) return false;
+      if (!item || typeof item !== 'object' || Array.isArray(item) ||
+        typeof item.nome !== 'string' || !item.nome.trim() || item.nome.length > 200 ||
+        !validMoney(item.valor) ||
+        (item.id !== undefined && !validId(item.id)) ||
+        (item.recId !== undefined && !validId(item.recId)) ||
+        (item.status !== undefined && !['pendente', 'pago'].includes(item.status)) ||
+        (item.venc !== undefined && item.venc !== '' && !validDate(item.venc)) ||
+        (item.cat !== undefined && (typeof item.cat !== 'string' || item.cat.length > 100)) ||
+        (item.n !== undefined && (!Number.isSafeInteger(item.n) || item.n < 1 || item.n > 600))) return false;
     }
   }
-  if (data.recorrentes !== undefined && !Array.isArray(data.recorrentes)) return false;
-  if (data.cofres !== undefined && !Array.isArray(data.cofres)) return false;
+  if (data.recorrentes !== undefined && (!Array.isArray(data.recorrentes) || data.recorrentes.length > 2000)) return false;
+  for (const recurring of data.recorrentes || []) {
+    if (!recurring || typeof recurring !== 'object' || Array.isArray(recurring) ||
+      !validId(recurring.id) || typeof recurring.nome !== 'string' || !recurring.nome.trim() || recurring.nome.length > 200 ||
+      !validMoney(recurring.valor) || !validMonth(recurring.inicio) ||
+      (recurring.tipo !== undefined && !['despesas', 'receitas'].includes(recurring.tipo)) ||
+      (recurring.dia !== undefined && recurring.dia !== '' && (!Number.isSafeInteger(recurring.dia) || recurring.dia < 1 || recurring.dia > 31)) ||
+      (recurring.total !== undefined && (!Number.isSafeInteger(recurring.total) || recurring.total < 0 || recurring.total > 600)) ||
+      !Number.isSafeInteger(recurring.primeira) || recurring.primeira < 1 || recurring.primeira > 600 ||
+      (recurring.pulados !== undefined && (!Array.isArray(recurring.pulados) || recurring.pulados.length > 240 || !recurring.pulados.every(validMonth))) ||
+      (recurring.cat !== undefined && (typeof recurring.cat !== 'string' || recurring.cat.length > 100))) return false;
+  }
+  if (data.cofres !== undefined && (!Array.isArray(data.cofres) || data.cofres.length > 500)) return false;
+  for (const cofre of data.cofres || []) {
+    if (!cofre || typeof cofre !== 'object' || Array.isArray(cofre) ||
+      !validId(cofre.id) || typeof cofre.nome !== 'string' || !cofre.nome.trim() || cofre.nome.length > 40 ||
+      !validMoney(cofre.alvo) || !validMoney(cofre.guardado)) return false;
+  }
+  if (data.metas !== undefined) {
+    if (!data.metas || typeof data.metas !== 'object' || Array.isArray(data.metas)) return false;
+    for (const [month, target] of Object.entries(data.metas)) if (!validMonth(month) || !validMoney(target)) return false;
+  }
+  if (data.perfil !== undefined && data.perfil !== null) {
+    const profile = data.perfil;
+    if (typeof profile !== 'object' || Array.isArray(profile) ||
+      (profile.nome !== undefined && (typeof profile.nome !== 'string' || profile.nome.length > 120)) ||
+      (profile.tema !== undefined && !['claro', 'escuro'].includes(profile.tema)) ||
+      (profile.cor !== undefined && (typeof profile.cor !== 'string' || !/^#[\da-fA-F]{6}$/.test(profile.cor))) ||
+      (profile.avatar !== undefined && (!Number.isSafeInteger(profile.avatar) || profile.avatar < 0 || profile.avatar > 4)) ||
+      (profile.foto !== undefined && (typeof profile.foto !== 'string' ||
+        !/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(profile.foto)))) return false;
+  }
+  if (data.atualizado !== undefined && !Number.isFinite(data.atualizado)) return false;
   try { return Buffer.byteLength(JSON.stringify(data), 'utf8') <= MAX_BODY_BYTES - 1024; } catch { return false; }
 }
 
